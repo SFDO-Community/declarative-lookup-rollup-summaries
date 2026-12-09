@@ -55,9 +55,9 @@
                 disabled={isBasicMode}
                 options={apx.changeOptions}
               ></lightning-select>
-              <template lwc:if="{apx.rollupsUsingThisCode.length > 0}">
+              <template lwc:if={apx.isUsedByActiveRollups}>
                 Used by {apx.rollupsUsingThisCode.length} active
-                rollup{apx.rollupsUsingThisCode.length > 1 ? "s" : ""}
+                rollup{apx.rollupCountSuffix}
               </template>
             </lightning-layout-item>
           </template>
