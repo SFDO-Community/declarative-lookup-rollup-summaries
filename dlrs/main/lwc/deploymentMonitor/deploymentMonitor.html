@@ -16,14 +16,14 @@
                   <lightning-layout-item>
                     <span
                       class="slds-is-relative slds-m-horizontal_medium"
-                      lwc:if="{!deploymentDone}"
+                      lwc:if={deploymentIsNotDone}
                     >
                       <lightning-spinner size="x-small"></lightning-spinner>
                     </span>
                     <span lwc:else>
                       <lightning-icon
-                        icon-name="{deploymentFailed ? 'utility:error' : 'utility:success'}"
-                        variant="{deploymentFailed ? 'error' : 'success'}"
+                        icon-name={deploymentIconName}
+                        variant={deploymentIconVariant}
                         class="slds-m-horizontal_medium"
                         size="medium"
                       ></lightning-icon>
