@@ -401,8 +401,20 @@ export default class DeploymentMonitor extends LightningElement {
     }
   }
 
+  get deploymentIsNotDone() {
+    return !this.deploymentDone;
+  }
+
   get deploymentFailed() {
     return this.deploymentDone && this.lastDeployResult?.success !== true;
+  }
+
+  get deploymentIconName() {
+    return this.deploymentFailed ? "utility:error" : "utility:success";
+  }
+
+  get deploymentIconVariant() {
+    return this.deploymentFailed ? "error" : "success";
   }
 
   get deploymentUrl() {
