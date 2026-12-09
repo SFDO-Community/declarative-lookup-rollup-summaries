@@ -131,6 +131,8 @@ export default class ManageChildTriggers extends LightningElement {
         apx.changeIconVariant = "error";
         apx.changeIcon = "utility:clear";
         apx.changeIconAltText = "Will be removed via deployment";
+        apx.isUsedByActiveRollups = apx.rollupsUsingThisCode.length > 0;
+        apx.rollupCountSuffix = apx.rollupsUsingThisCode.length > 1 ? "s" : "";
       });
     }
     this.isLoading = false;
