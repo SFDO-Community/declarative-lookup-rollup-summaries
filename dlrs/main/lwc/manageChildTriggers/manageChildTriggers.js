@@ -160,9 +160,11 @@ export default class ManageChildTriggers extends LightningElement {
           );
           asset.changeType = sel.value;
         });
-      testsToRun.push(
-        ...this.refs.testsToRun.value.split(",").map((val) => val.trim())
-      );
+        if(this.refs.testsToRun){
+          testsToRun.push(
+            ...this.refs.testsToRun.value.split(",").map((val) => val.trim())
+          );
+        }
     }
     this.generatedApex.forEach((asset) => {
       if (asset.changeType === "ignore") {
