@@ -1,21 +1,11 @@
 import { api, track } from "lwc";
 
 import LightningModal from "lightning/modal";
-import { ShowToastEvent } from "lightning/platformShowToastEvent";
 
 import getRollupConfig from "@salesforce/apex/RollupEditorController.getRollupConfig";
 import validateRollupConfig from "@salesforce/apex/RollupEditorController.validateRollupConfig";
 import saveRollupConfig from "@salesforce/apex/RollupEditorController.saveRollupConfig";
 import getFieldOptions from "@salesforce/apex/RollupEditorController.getFieldOptions";
-import getFullCalculatePageUrl from "@salesforce/apex/RollupEditorController.getFullCalculatePageUrl";
-import getScheduleCalculatePageUrl from "@salesforce/apex/RollupEditorController.getScheduleCalculatePageUrl";
-import hasChildTriggerDeployed from "@salesforce/apex/LookupRollupStatusCheckController.hasChildTriggerDeployed";
-import getScheduledFullCalculates from "@salesforce/apex/LookupRollupStatusCheckController.getScheduledFullCalculates";
-import getScheduledJobs from "@salesforce/apex/LookupRollupStatusCheckController.getScheduledJobs";
-import getOutstandingScheduledItemsForLookup from "@salesforce/apex/LookupRollupStatusCheckController.getOutstandingScheduledItemsForLookup";
-import ClassSchedulerModal from "c/classSchedulerModal";
-import ManageChildTriggersModal from "c/manageChildTriggersModal";
-import DeploymentMonitorModal from "c/deploymentMonitorModal";
 
 const DEFAULT_ROLLUP_VALUES = Object.freeze({
   active: false,
@@ -53,9 +43,6 @@ export const CLASS_SCHEDULER_CONFIG = {
 export default class RollupEditor extends LightningModal {
   isLoading = false;
   rollupId;
-
-  @api
-  whenRollupUpdated;
 
   @track
   rollup = { ...DEFAULT_ROLLUP_VALUES };
@@ -165,73 +152,6 @@ export default class RollupEditor extends LightningModal {
     this.rollup.aggregateOperation = event.detail.value;
   }
 
-  async pathClickHandler(event) {
-    switch (event.detail.name) {
-      case "deployTrigger":
-        this.manageTriggerHandler();
-        break;
-      case "activate":
-        this.activateClickHandler();
-        break;
-      case "scheduleJob":
-        await ClassSchedulerModal.open(CLASS_SCHEDULER_CONFIG).then(
-          (results) => {
-            if (results) {
-              try {
-                const evt = new ShowToastEvent(results);
-                this.dispatchEvent(evt);
-              } catch (err) {
-                // known issue with Lighting Locker can cause this to fail
-                console.error("Failed to create toast with outcome", err);
-              }
-            }
-          }
-        );
-        // recalculate Path after Schedule is created
-        this.configureSteps();
-        break;
-      case "save":
-        this.runSave();
-        break;
-      default:
-        console.error("Unexpected action", event.detail.label);
-        break;
-    }
-  }
-
-  async manageTriggerHandler() {
-    await ManageChildTriggersModal.open({
-      rollupName: this.rollup.developerName
-    });
-    this.getRollup();
-  }
-
-  async recalculateNowHandler() {
-    const url = await getFullCalculatePageUrl({ rollupId: this.rollup.id });
-    this.close({
-      action: "navigate",
-      config: {
-        type: "standard__webPage",
-        attributes: {
-          url
-        }
-      }
-    });
-  }
-
-  async schedulRecalculateHandler() {
-    const url = await getScheduleCalculatePageUrl({ rollupId: this.rollup.id });
-    this.close({
-      action: "navigate",
-      config: {
-        type: "standard__webPage",
-        attributes: {
-          url
-        }
-      }
-    });
-  }
-
   onLabelBlurHandler(event) {
     const devNameElem = this.template.querySelector(
       '[data-name="rollup_developerName"]'
@@ -244,6 +164,8 @@ export default class RollupEditor extends LightningModal {
   }
 
   relationshipFieldSelectedHandler(event) {
+    this.rollup.relationshipField = event.detail?.selectedOption.value;
+    this.setImpliedRelationshipCriteriaFields();
     const refs = event.detail?.selectedOption?.referencesTo;
     if (refs && refs.length === 1) {
       this.rollup.parentObject = refs[0];
@@ -270,8 +192,6 @@ export default class RollupEditor extends LightningModal {
       console.error("data form is invalid");
       return;
     }
-    // necessary when saving a new Rollup so we can reload it after save
-    this._rollupName = this.rollup.developerName;
     this.isLoading = true;
     await this.runValidate();
     if (Object.keys(this.errors).length > 0) {

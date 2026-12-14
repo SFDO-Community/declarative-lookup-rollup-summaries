@@ -5,9 +5,11 @@ import { NavigationMixin, CurrentPageReference } from "lightning/navigation";
 
 import getAllRollupConfigs from "@salesforce/apex/RollupEditorController.getAllRollupConfigs";
 import deleteRollupConfig from "@salesforce/apex/RollupEditorController.deleteRollupConfig";
+
 import RollupEditor, { CLASS_SCHEDULER_CONFIG } from "c/rollupEditor";
 import ClassSchedulerModal from "c/classSchedulerModal";
 import DeploymentMonitorModal from "c/deploymentMonitorModal";
+import { buildApiName } from "c/utils";
 
 const STATUS_LABELS = {
   Scheduled: "Watch and Process",
