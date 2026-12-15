@@ -1131,18 +1131,15 @@ global with sharing class RollupService {
 
       // check for merged records that are newly merged in this transaction
       if (sObjectCanMerge) {
-        for (SObject existingRecord : existingRecords.values()) {
-          Id masterRecordId = null;
-          Id oldValue;
-          Id newValue;
-          try {
-            oldValue = (Id) oldRecord?.get('MasterRecordId');
-            newValue = (Id) newRecord?.get('MasterRecordId');
-          } catch (Exception e) {
-          }
-          if (String.isNotBlank(newValue) && oldValue != newValue) {
-            masterRecordIdsFromMerge.add(newValue);
-          }
+        Id oldValue;
+        Id newValue;
+        try {
+          oldValue = (Id) oldRecord?.get('MasterRecordId');
+          newValue = (Id) newRecord?.get('MasterRecordId');
+        } catch (Exception e) {
+        }
+        if (String.isNotBlank(newValue) && oldValue != newValue) {
+          masterRecordIdsFromMerge.add(newValue);
         }
       }
 
