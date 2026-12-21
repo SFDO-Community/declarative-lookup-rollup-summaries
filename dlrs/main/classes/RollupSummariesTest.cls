@@ -795,7 +795,7 @@ private class RollupSummariesTest {
     rollupSummary.ParentObject__c = 'Account';
     rollupSummary.ChildObject__c = 'Opportunity';
     rollupSummary.RelationShipField__c = 'AccountId';
-    rollupSummary.RelationShipCriteria__c = null;
+    rollupSummary.RelationShipCriteria2__c = null;
     rollupSummary.FieldToAggregate__c = 'Amount';
     rollupSummary.AggregateOperation__c = 'Sum';
     rollupSummary.AggregateResultField__c = 'AnnualRevenue';
@@ -819,7 +819,7 @@ private class RollupSummariesTest {
     rollupSummary.ParentObject__c = 'Account';
     rollupSummary.ChildObject__c = 'Opportunity';
     rollupSummary.RelationShipField__c = 'Account';
-    rollupSummary.RelationShipCriteria__c = null;
+    rollupSummary.RelationShipCriteria2__c = null;
     rollupSummary.FieldToAggregate__c = 'Amount';
     rollupSummary.AggregateOperation__c = 'Sum';
     rollupSummary.AggregateResultField__c = 'AnnualRevenue';
@@ -851,7 +851,7 @@ private class RollupSummariesTest {
     rollupSummary.ParentObject__c = 'Account';
     rollupSummary.ChildObject__c = 'Opportunity';
     rollupSummary.RelationShipField__c = 'AccountId';
-    rollupSummary.RelationShipCriteria__c = null;
+    rollupSummary.RelationShipCriteria2__c = null;
     rollupSummary.FieldToAggregate__c = 'Robot';
     rollupSummary.AggregateOperation__c = 'Sum';
     rollupSummary.AggregateResultField__c = 'AnnualRevenue';
@@ -883,7 +883,7 @@ private class RollupSummariesTest {
     rollupSummary.ParentObject__c = 'Account';
     rollupSummary.ChildObject__c = 'Opportunity';
     rollupSummary.RelationShipField__c = 'AccountId';
-    rollupSummary.RelationShipCriteria__c = null;
+    rollupSummary.RelationShipCriteria2__c = null;
     rollupSummary.FieldToAggregate__c = 'Amount';
     rollupSummary.AggregateOperation__c = 'Sum';
     rollupSummary.AggregateResultField__c = 'NotAField';
@@ -915,7 +915,7 @@ private class RollupSummariesTest {
     rollupSummary.ParentObject__c = 'Account';
     rollupSummary.ChildObject__c = 'Opportunity';
     rollupSummary.RelationShipField__c = 'AccountId';
-    rollupSummary.RelationShipCriteria__c = null;
+    rollupSummary.RelationShipCriteria2__c = null;
     rollupSummary.FieldToAggregate__c = 'Amount';
     rollupSummary.AggregateOperation__c = 'Sum';
     rollupSummary.AggregateResultField__c = 'AnnualRevenue';

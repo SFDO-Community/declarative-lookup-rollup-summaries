@@ -9,7 +9,7 @@ public with sharing class RollupEditorController {
         )
         .selectAll()
     ) {
-      rollups.add(new RollupConfig((LookupRollupSummary2__mdt) summary.Record));
+      rollups.add(new RollupConfig(summary));
     }
     return rollups;
   }
@@ -17,12 +17,11 @@ public with sharing class RollupEditorController {
   @AuraEnabled
   public static RollupConfig getRollupConfig(String rollupName) {
     return new RollupConfig(
-      (LookupRollupSummary2__mdt) new RollupSummariesSelector.CustomMetadataSelector(
-            true,
-            true // retrieve for Edit
-          )
-          .selectByDeveloperName(new Set<String>{ rollupName })[0]
-        .Record
+      new RollupSummariesSelector.CustomMetadataSelector(
+          true,
+          true // retrieve for Edit
+        )
+        .selectByDeveloperName(rollupName)[0]
     );
   }
 
@@ -303,30 +302,30 @@ public with sharing class RollupEditorController {
     @AuraEnabled
     public Boolean testCodeSeeAllData;
 
-    public RollupConfig(LookupRollupSummary2__mdt record) {
+    public RollupConfig(RollupSummary record) {
       this.id = record.Id;
-      this.label = record.Label;
-      this.developerName = record.DeveloperName;
-      this.active = record.Active__c;
-      this.aggregateAllRows = record.AggregateAllRows__c;
-      this.aggregateOperation = record.AggregateOperation__c;
-      this.aggregateResultField = record.AggregateResultField__c;
-      this.bypassPermissionApiName = record.BypassPermissionApiName__c;
-      this.calculationMode = record.CalculationMode__c;
-      this.calculationSharingMode = record.CalculationSharingMode__c;
-      this.childObject = record.ChildObject__c;
-      this.concatenateDelimiter = record.ConcatenateDelimiter__c;
-      this.description = record.Description__c;
-      this.fieldToAggregate = record.FieldToAggregate__c;
-      this.fieldToOrderBy = record.FieldToOrderBy__c;
-      this.parentObject = record.ParentObject__c;
-      this.relationshipCriteria = record.RelationshipCriteria__c;
-      this.relationshipCriteriaFields = record.RelationshipCriteriaFields__c;
-      this.relationshipField = record.RelationshipField__c;
-      this.rowLimit = record.RowLimit__c;
-      this.testCode = record.TestCode2__c;
-      this.testCodeParent = record.TestCodeParent__c;
-      this.testCodeSeeAllData = record.TestCodeSeeAllData__c;
+      this.label = record.Name;
+      this.developerName = record.UniqueName;
+      this.active = record.Active;
+      this.aggregateAllRows = record.AggregateAllRows;
+      this.aggregateOperation = record.AggregateOperation;
+      this.aggregateResultField = record.AggregateResultField;
+      this.bypassPermissionApiName = record.BypassCustPermApiName;
+      this.calculationMode = record.CalculationMode;
+      this.calculationSharingMode = record.CalculationSharingMode;
+      this.childObject = record.ChildObject;
+      this.concatenateDelimiter = record.ConcatenateDelimiter;
+      this.description = record.Description;
+      this.fieldToAggregate = record.FieldToAggregate;
+      this.fieldToOrderBy = record.FieldToOrderBy;
+      this.parentObject = record.ParentObject;
+      this.relationshipCriteria = record.RelationshipCriteria;
+      this.relationshipCriteriaFields = record.RelationshipCriteriaFields;
+      this.relationshipField = record.RelationshipField;
+      this.rowLimit = record.RowLimit;
+      this.testCode = record.TestCode;
+      this.testCodeParent = record.TestCodeParent;
+      this.testCodeSeeAllData = record.TestCodeSeeAllData;
     }
 
     public LookupRollupSummary2__mdt getRecord() {
@@ -347,11 +346,13 @@ public with sharing class RollupEditorController {
       record.FieldToAggregate__c = this.fieldToAggregate;
       record.FieldToOrderBy__c = this.fieldToOrderBy;
       record.ParentObject__c = this.parentObject;
-      record.RelationshipCriteria__c = this.relationshipCriteria;
+      record.RelationshipCriteria2__c = this.relationshipCriteria;
+      record.RelationshipCriteria__c = null; // clear the old field
       record.RelationshipCriteriaFields__c = this.relationshipCriteriaFields;
       record.RelationshipField__c = this.relationshipField;
       record.RowLimit__c = this.rowLimit;
       record.TestCode2__c = this.testCode;
+      record.TestCode__c = null; // clear the old field
       record.TestCodeParent__c = this.testCodeParent;
       record.TestCodeSeeAllData__c = this.testCodeSeeAllData;
       return record;

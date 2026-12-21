@@ -39,8 +39,7 @@ public with sharing class ManageLookupRollupSummariesController {
 
   public List<SelectOption> getLookups() {
     // List current rollup custom metadata configs
-    List<SelectOption> options = new List<SelectOption>();
-    options.add(new SelectOption('[new]', 'Create new...'));
+    List<SelectOption> rollupOptions = new List<SelectOption>();
     for (
       RollupSummary rollup : new RollupSummariesSelector.CustomMetadataSelector(
           false,
@@ -48,7 +47,12 @@ public with sharing class ManageLookupRollupSummariesController {
         )
         .selectAll()
     )
-      options.add(new SelectOption(rollup.Id, rollup.Name));
+      rollupOptions.add(new SelectOption(rollup.Id, rollup.Name));
+    // The selector returns rollups unsorted, list them by name
+    sortByLabel(rollupOptions);
+    List<SelectOption> options = new List<SelectOption>();
+    options.add(new SelectOption('[new]', 'Create new...'));
+    options.addAll(rollupOptions);
     return options;
   }
 
@@ -79,6 +83,10 @@ public with sharing class ManageLookupRollupSummariesController {
           )
           .selectById(new Set<String>{ selectedLookup })[0]
         .Record;
+      // the page edits the replacement fields, so show any values still in the deprecated ones there
+      LookupRollupSummary = (LookupRollupSummary2__mdt) RollupSummary.upgradeLegacyFields(
+        LookupRollupSummary
+      );
     } else {
       selectedLookup = ApexPages.currentPage()
         .getParameters()
@@ -88,8 +96,11 @@ public with sharing class ManageLookupRollupSummariesController {
               false,
               true
             )
-            .selectByDeveloperName(new Set<String>{ selectedLookup })[0]
+            .selectByDeveloperName(selectedLookup)[0]
           .Record;
+        LookupRollupSummary = (LookupRollupSummary2__mdt) RollupSummary.upgradeLegacyFields(
+          LookupRollupSummary
+        );
         selectedLookup = LookupRollupSummary.Id;
       }
     }
@@ -259,6 +270,9 @@ public with sharing class ManageLookupRollupSummariesController {
         .selectById(new Set<String>{ cloneLookup })[0]
       .Record;
 
+    cloneSummary = (LookupRollupSummary2__mdt) RollupSummary.upgradeLegacyFields(
+      cloneSummary
+    );
     cloneSummary.label = '';
     cloneSummary.developerName = '';
     cloneSummary.id = null;
@@ -346,5 +360,24 @@ public with sharing class ManageLookupRollupSummariesController {
       ApexPages.addMessages(e);
     }
     return null;
+  }
+
+  /**
+   * Sorts options by label, ignoring case (then by value, so the order is stable)
+   **/
+  @TestVisible
+  private static void sortByLabel(List<SelectOption> options) {
+    options.sort(new SelectOptionLabelComparator());
+  }
+
+  private class SelectOptionLabelComparator implements System.Comparator<SelectOption> {
+    public Integer compare(SelectOption a, SelectOption b) {
+      Integer result = (a.getLabel() ?? '')
+        .toLowerCase()
+        .compareTo((b.getLabel() ?? '').toLowerCase());
+      return result != 0
+        ? result
+        : (a.getValue() ?? '').compareTo(b.getValue() ?? '');
+    }
   }
 }

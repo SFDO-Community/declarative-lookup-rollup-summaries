@@ -109,7 +109,7 @@ public with sharing class ManageLookupRollupSummariesNewController {
             if(selectedLookup!=null) {
                 LookupRollupSummary = (LookupRollupSummary2__mdt)
                     new RollupSummariesSelector.CustomMetadataSelector(false, true).
-                    selectByDeveloperName(new Set<String> { selectedLookup })[0].Record;
+                    selectByDeveloperName(selectedLookup)[0].Record;
                 selectedLookup = LookupRollupSummary.Id;
             }
         //}*/

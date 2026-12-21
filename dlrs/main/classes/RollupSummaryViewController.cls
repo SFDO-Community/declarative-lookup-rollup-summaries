@@ -42,7 +42,10 @@ public with sharing class RollupSummaryViewController {
     }
     setRollupRecords();
     setCronRecords();
-    return viewerRecords.values();
+    // The selector returns rollups unsorted, list them by name
+    List<ViewerObject> view = viewerRecords.values();
+    view.sort(new ViewerObjectLabelComparator());
+    return view;
   }
 
   //setup instance varaibles with SOQL data
@@ -82,5 +85,19 @@ public with sharing class RollupSummaryViewController {
     public string scheduledTime { get; set; }
     public Integer jobFiredCount { get; set; }
     public string apexJobName { get; set; }
+  }
+
+  /**
+   * Orders rows by label, ignoring case (then by record Id, so the order is stable)
+   **/
+  private class ViewerObjectLabelComparator implements System.Comparator<ViewerObject> {
+    public Integer compare(ViewerObject a, ViewerObject b) {
+      Integer result = (a.label ?? '')
+        .toLowerCase()
+        .compareTo((b.label ?? '').toLowerCase());
+      return result != 0
+        ? result
+        : (a.recordId ?? '').compareTo(b.recordId ?? '');
+    }
   }
 }

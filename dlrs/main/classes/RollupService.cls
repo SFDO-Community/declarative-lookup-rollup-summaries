@@ -788,6 +788,7 @@ global with sharing class RollupService {
   public static List<Id> create(List<SObject> rollupSummaryRecords) {
     // Valid records?
     List<SObject> validRecords = validateRollups(rollupSummaryRecords);
+    RollupSummary.upgradeLegacyFields(validRecords);
     // Create
     CustomMetadataService.createMetadata(validRecords);
     return null;
@@ -799,7 +800,8 @@ global with sharing class RollupService {
   public static List<Id> update_x(List<SObject> rollupSummaryRecords) {
     // Valid records?
     List<SObject> validRecords = validateRollups(rollupSummaryRecords);
-    // Create
+    RollupSummary.upgradeLegacyFields(validRecords);
+    // Update
     CustomMetadataService.updateMetadata(validRecords);
     return null;
   }
@@ -1623,7 +1625,7 @@ global with sharing class RollupService {
   private static String getContextKey(
     LookupRollupSummaryWrapper lookupWrapper
   ) {
-    // Context Key Based On: ParentObject__c, RelationshipField__c, RelationShipCriteria__c, rsfType, SharingMode, AggergateAllRows
+    // Context Key Based On: ParentObject__c, RelationshipField__c, RelationShipCriteria2__c, rsfType, SharingMode, AggergateAllRows
     // Note we do not include OrderBy here because orderby map is contained within the map of contextKeys
     String rsfType = lookupWrapper.RollupSummaryField.isAggregateBasedRollup()
       ? 'aggregate'
@@ -1632,7 +1634,7 @@ global with sharing class RollupService {
     // will be updated with describe names on insert/update moving forward.
     // Ideally this would not be needed to save CPU cycles but including to ensure context is properly re-used when possible for
     // rollups that have not been updated/inserted after the insert/update enhancement is applied
-    // Unable to lower RelationShipCriteria__c because of field value case-(in)sensitivity configuration
+    // Unable to lower RelationShipCriteria2__c because of field value case-(in)sensitivity configuration
     return (lookupWrapper.Lookup.ParentObject.toLowerCase() +
     '#' +
     lookupWrapper.Lookup.ChildObject.toLowerCase() +
@@ -1691,11 +1693,12 @@ global with sharing class RollupService {
       this.masterRecords = masterRecords;
     }
 
-    public abstract List<Database.Saveresult> writeRecords(List<SObject> masterRecords, Database.DMLOptions dml);
+    public abstract List<Database.Saveresult> writeRecords(
+      List<SObject> masterRecords,
+      Database.DMLOptions dml
+    );
 
-    public List<Database.Saveresult> updateRecords(
-      boolean allOrNothing
-    ) {
+    public List<Database.Saveresult> updateRecords(boolean allOrNothing) {
       // sort (selection sort) masterRecords to avoid having more than 10 chunks in a single database operation
       // masterRecords.sort() will not work
       Integer indexOfMin;
@@ -1767,8 +1770,15 @@ global with sharing class RollupService {
       super(masterRecords);
     }
 
-    public override List<Database.SaveResult> writeRecords(List<SObject> masterRecords, Database.DMLOptions dml){
-      return Database.update(masterRecords, dml, System.AccessLevel.SYSTEM_MODE);
+    public override List<Database.SaveResult> writeRecords(
+      List<SObject> masterRecords,
+      Database.DMLOptions dml
+    ) {
+      return Database.update(
+        masterRecords,
+        dml,
+        System.AccessLevel.SYSTEM_MODE
+      );
     }
   }
 
@@ -1777,8 +1787,15 @@ global with sharing class RollupService {
       super(masterRecords);
     }
 
-    public override List<Database.SaveResult> writeRecords(List<SObject> masterRecords, Database.DMLOptions dml){
-      return Database.update(masterRecords, dml, System.AccessLevel.SYSTEM_MODE);
+    public override List<Database.SaveResult> writeRecords(
+      List<SObject> masterRecords,
+      Database.DMLOptions dml
+    ) {
+      return Database.update(
+        masterRecords,
+        dml,
+        System.AccessLevel.SYSTEM_MODE
+      );
     }
   }
 }
