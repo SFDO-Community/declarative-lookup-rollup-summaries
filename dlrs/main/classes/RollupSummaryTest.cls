@@ -242,7 +242,7 @@ public class RollupSummaryTest {
     RollupSummary mdt = new RollupSummary(new LookupRollupSummary2__mdt());
     mdt.Fields.RowLimit.addError('bad limit');
 
-    String relationshipFieldLabel = LookupRollupSummary__c.RelationshipField__c.getDescribe()
+    String relationshipFieldLabel = Schema.LookupRollupSummary__c.RelationshipField__c.getDescribe()
       .getLabel();
     Assert.areEqual(
       new List<String>{ relationshipFieldLabel + ': bad field' },
@@ -258,12 +258,14 @@ public class RollupSummaryTest {
     );
     Assert.areEqual('bad field', customObject.getErrors()[0].getMessage());
     Assert.areEqual(
-      new List<String>{ 'RelationshipField__c' },
+      new List<String>{
+        String.valueOf(Schema.LookupRollupSummary__c.RelationshipField__c)
+      },
       customObject.getErrors()[0].getFields()
     );
     Assert.areEqual(
       new List<String>{
-        LookupRollupSummary__c.RowLimit__c.getDescribe().getLabel() +
+        Schema.LookupRollupSummary__c.RowLimit__c.getDescribe().getLabel() +
         ': bad limit'
       },
       mdt.Fields.Errors
