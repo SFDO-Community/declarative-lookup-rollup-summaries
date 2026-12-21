@@ -234,7 +234,7 @@
           field-level-help="The WHERE portion of a SOQL query, records that match the clause will be included in the rollup data"
           placeholder="Example_Field1__c = TRUE AND Example_Field2__r.Name = 'Parent Value'"
           value={rollup.relationshipCriteria}
-          maxlength="255"
+          maxlength="25000"
         ></lightning-textarea>
         <c-rollup-editor-error
           errors={errors.relationshipCriteria}

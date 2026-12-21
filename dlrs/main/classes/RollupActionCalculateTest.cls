@@ -37,8 +37,8 @@ private class RollupActionCalculateTest {
     rollupSummary.UniqueName__c = 'RollupAnnualRevenue';
     rollupSummary.ParentObject__c = 'Account';
     rollupSummary.ChildObject__c = 'Opportunity';
-    rollupSummary.RelationShipField__c = 'AccountId';
-    rollupSummary.RelationShipCriteria__c = null;
+    rollupSummary.RelationshipField__c = 'AccountId';
+    rollupSummary.RelationshipCriteria__c = null;
     rollupSummary.FieldToAggregate__c = 'Amount';
     rollupSummary.AggregateOperation__c = 'Sum';
     rollupSummary.AggregateResultField__c = 'AnnualRevenue';

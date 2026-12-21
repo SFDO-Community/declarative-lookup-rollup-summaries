@@ -34,30 +34,54 @@ public class RollupSummariesSelector {
   @TestVisible
   private CustomMetadataSelector m_customMetadataSelector;
 
-  private static Map<String, List<RollupSummary>> summariesCacheByKey = new Map<String, List<RollupSummary>>();
+  // Cached rollups by configuration (see getCacheKey), each with its lookup index (see RollupIndex)
+  private static Map<String, RollupIndex> rollupCacheByKey = new Map<String, RollupIndex>();
 
-  private List<RollupSummary> allSummaries;
+  // Cached Custom Object rollups by enforceSecurity. They are queried the same way for read and for edit,
+  // so loading the forEdit rollups only needs to (re)load the Custom Metadata rollups
+  private static Map<Boolean, List<RollupSummary>> customObjectRollupsBySecurity = new Map<Boolean, List<RollupSummary>>();
 
+  /**
+   * Custom Metadata getAll()/getInstance() truncate long text area fields to 255 characters.
+   * A RelationshipCriteria2__c value of this length may be truncated,
+   * if our selected record's field values are this length then reload records using forEdit to retrieve the full value
+   **/
+  @TestVisible
+  private static final Integer LONG_TEXT_RELOAD_THRESHOLD = 255;
+
+  private Boolean enforceSecurity;
+  private Boolean forEdit;
+  private RollupIndex index;
+
+  /**
+   * Rollups are statically cached, use this to clear the cache and force a fresh retrieval
+   */
   public static void clearRollupCache() {
-    summariesCacheByKey = new Map<String, List<RollupSummary>>();
+    rollupCacheByKey = new Map<String, RollupIndex>();
+    customObjectRollupsBySecurity = new Map<Boolean, List<RollupSummary>>();
   }
 
+  /**
+   * used in test classes to pre-set rollup configurations because we can't stage/mock Custom Metadata types
+   */
   @TestVisible
   private static void setRollupCache(
     Boolean enforceSecurity,
     Boolean forEdit,
     List<RollupSummary> rollups
   ) {
-    String cacheKey = getCacheKey(enforceSecurity, forEdit);
-    summariesCacheByKey.put(cacheKey, rollups);
-  }
-
-  private static List<RollupSummary> getRollupsFromCache(
-    Boolean enforceSecurity,
-    Boolean forEdit
-  ) {
-    String cacheKey = getCacheKey(enforceSecurity, forEdit);
-    return summariesCacheByKey.get(cacheKey);
+    rollupCacheByKey.put(
+      getCacheKey(enforceSecurity, forEdit),
+      new RollupIndex(rollups)
+    );
+    // the Custom Object rollups are cached on their own too, as they would be when loaded
+    List<RollupSummary> customObjectRollups = new List<RollupSummary>();
+    for (RollupSummary rollup : rollups) {
+      if (rollup.Record instanceof LookupRollupSummary__c) {
+        customObjectRollups.add(rollup);
+      }
+    }
+    customObjectRollupsBySecurity.put(enforceSecurity, customObjectRollups);
   }
 
   public RollupSummariesSelector() {
@@ -69,57 +93,83 @@ public class RollupSummariesSelector {
   }
 
   public RollupSummariesSelector(boolean enforceSecurity, boolean forEdit) {
-    // Dual selectors for querying custom object and custom metadata stores
-    m_customObjectSelector = new CustomObjectSelector(enforceSecurity, forEdit);
-    m_customMetadataSelector = new CustomMetadataSelector(
-      enforceSecurity,
-      forEdit
+    this.enforceSecurity = enforceSecurity == true;
+
+    this.m_customObjectSelector = new CustomObjectSelector(
+      this.enforceSecurity
     );
 
-    this.allSummaries = getRollupsFromCache(enforceSecurity, forEdit);
+    // despite what the consumer requests,
+    // prefer the fully complete CMDT (SOQL based) rollups if they are already cached
+    this.forEdit =
+      forEdit == true ||
+      rollupCacheByKey.containsKey(getCacheKey(this.enforceSecurity, true));
 
-    if (allSummaries == null) {
-      this.allSummaries = new List<RollupSummary>();
-      // build summaries cache
-      // Dual selectors for querying custom object and custom metadata stores
-      // Build the cache of data
-      this.allSummaries.addAll(m_customObjectSelector.selectAll());
-      this.allSummaries.addAll(m_customMetadataSelector.selectAll());
-
-      setRollupCache(enforceSecurity, forEdit, this.allSummaries);
-    }
-  }
-
-  private static String getCacheKey(boolean enforceSecurity, boolean forEdit) {
-    return String.format(
-      '{0}|{1}',
-      new List<String>{
-        enforceSecurity ? 'withSecurityEnforced' : 'withoutSecurityEnforced',
-        forEdit ? 'forEdit' : 'forRead'
-      }
+    this.m_customMetadataSelector = new CustomMetadataSelector(
+      this.enforceSecurity,
+      this.forEdit
     );
+
+    this.index = loadRollups();
   }
 
   /**
-   * Returns all rollups for the given Id set (can contain either Custom Metadata Ids or DeveloperNames)
+   * Returns the rollups for this selector's configuration (enforceSecurity and forEdit),
+   * using cached data when available
+   **/
+  private RollupIndex loadRollups() {
+    String cacheKey = getCacheKey(this.enforceSecurity, this.forEdit);
+    RollupIndex cached = rollupCacheByKey.get(cacheKey);
+    if (cached == null) {
+      List<RollupSummary> customObjectRollups = customObjectRollupsBySecurity.get(
+        this.enforceSecurity
+      );
+      if (customObjectRollups == null) {
+        customObjectRollups = m_customObjectSelector.selectAll();
+        customObjectRollupsBySecurity.put(
+          this.enforceSecurity,
+          customObjectRollups
+        );
+      }
+      List<RollupSummary> summaries = new List<RollupSummary>(
+        customObjectRollups
+      );
+      summaries.addAll(m_customMetadataSelector.selectAll());
+      cached = new RollupIndex(summaries);
+      rollupCacheByKey.put(cacheKey, cached);
+    }
+    return cached;
+  }
+
+  private static String getCacheKey(boolean enforceSecurity, boolean forEdit) {
+    return (enforceSecurity
+        ? 'withSecurityEnforced'
+        : 'withoutSecurityEnforced') +
+      '|' +
+      (forEdit ? 'forEdit' : 'forRead');
+  }
+
+  /**
+   * Returns all rollups for the given Id set (can contain either record Ids or DeveloperNames)
    **/
   public List<RollupSummary> selectById(Set<String> idSet) {
+    Set<String> lowerCaseIds = toLowerCaseSet(idSet);
     List<RollupSummary> records = new List<RollupSummary>();
-    for (RollupSummary rs : this.allSummaries) {
+    for (RollupSummary rs : this.index.candidatesForIds(idSet, lowerCaseIds)) {
       // case ignore on the 18 but case match on the 15
       if (
-        containsIgnoreCase(idset, rs.Id) ||
+        containsLowerCase(lowerCaseIds, rs.Id) ||
         idset.contains(rs.Id.left(15)) ||
-        containsIgnoreCase(idSet, rs.UniqueName)
+        containsLowerCase(lowerCaseIds, rs.UniqueName)
       ) {
         records.add(rs);
       }
     }
-    return records;
+    return ensureFullyLoaded(records);
   }
 
   /**
-   * Returns active lookup rollup summary definitions for thr given calculation mode and child object
+   * Returns active lookup rollup summary definitions for the given calculation mode and child objects
    **/
   public List<RollupSummary> selectActiveByChildObject(
     RollupSummaries.CalculationMode calculationMode,
@@ -132,27 +182,28 @@ public class RollupSummariesSelector {
   }
 
   /**
-   * Returns active lookup rollup summary definitions for the given calculation modes and child object
+   * Returns active lookup rollup summary definitions for the given calculation modes and child objects
    **/
   public List<RollupSummary> selectActiveByChildObject(
     List<RollupSummaries.CalculationMode> calculationModes,
     Set<String> childObjectNames
   ) {
-    List<String> rollupSummaryNames = new List<String>();
-    for (RollupSummaries.CalculationMode cm : calculationModes) {
-      rollupSummaryNames.add(cm.name());
-    }
+    Set<String> lowerCaseModeNames = toLowerCaseModeNames(calculationModes);
+    Set<String> lowerCaseChildObjectNames = toLowerCaseSet(childObjectNames);
     List<RollupSummary> records = new List<RollupSummary>();
-    for (RollupSummary rs : this.allSummaries) {
+    for (
+      RollupSummary rs : this.index
+        .candidatesForChildObjects(lowerCaseChildObjectNames)
+    ) {
       if (
         rs.Active &&
-        containsIgnoreCase(childObjectNames, rs.ChildObject) &&
-        containsIgnoreCase(rollupSummaryNames, rs.CalculationMode)
+        containsLowerCase(lowerCaseChildObjectNames, rs.ChildObject) &&
+        containsLowerCase(lowerCaseModeNames, rs.CalculationMode)
       ) {
         records.add(rs);
       }
     }
-    return sortSummaries(records, 'ParentObject__c', 'RelationshipField__c');
+    return ensureFullyLoaded(records);
   }
 
   /**
@@ -162,21 +213,22 @@ public class RollupSummariesSelector {
     List<RollupSummaries.CalculationMode> calculationModes,
     Set<String> objectNames
   ) {
-    List<String> rollupSummaryNames = new List<String>();
-    for (RollupSummaries.CalculationMode cm : calculationModes) {
-      rollupSummaryNames.add(cm.name());
-    }
+    Set<String> lowerCaseModeNames = toLowerCaseModeNames(calculationModes);
+    Set<String> lowerCaseObjectNames = toLowerCaseSet(objectNames);
     List<RollupSummary> records = new List<RollupSummary>();
-    for (RollupSummary rs : this.allSummaries) {
+    for (
+      RollupSummary rs : this.index
+        .candidatesForParentObjects(lowerCaseObjectNames)
+    ) {
       if (
         rs.Active &&
-        containsIgnoreCase(objectNames, rs.ParentObject) &&
-        containsIgnoreCase(rollupSummaryNames, rs.CalculationMode)
+        containsLowerCase(lowerCaseObjectNames, rs.ParentObject) &&
+        containsLowerCase(lowerCaseModeNames, rs.CalculationMode)
       ) {
         records.add(rs);
       }
     }
-    return sortSummaries(records, 'ParentObject__c', 'RelationshipField__c');
+    return ensureFullyLoaded(records);
   }
 
   /**
@@ -196,40 +248,125 @@ public class RollupSummariesSelector {
    * Returns active lookup rollup summary definitions for the given rollup unique names
    **/
   public List<RollupSummary> selectByUniqueName(Set<String> uniqueNames) {
+    Set<String> lowerCaseUniqueNames = toLowerCaseSet(uniqueNames);
     List<RollupSummary> records = new List<RollupSummary>();
-    for (RollupSummary rs : this.allSummaries) {
-      if (containsIgnoreCase(uniqueNames, rs.UniqueName)) {
+    for (
+      RollupSummary rs : this.index
+        .candidatesForUniqueNames(lowerCaseUniqueNames)
+    ) {
+      if (containsLowerCase(lowerCaseUniqueNames, rs.UniqueName)) {
         records.add(rs);
       }
     }
-    return sortSummaries(records, 'ParentObject__c', 'RelationshipField__c');
+    return ensureFullyLoaded(records);
+  }
+
+  /**
+   * When selecting a subset of rollups from Custom Metadata may have fields truncated to 255 characters.
+   * If that happens we rebuild as forEdit and the requested Custom Metadata records are swapped
+   * for their complete records
+   **/
+  private List<RollupSummary> ensureFullyLoaded(List<RollupSummary> summaries) {
+    if (this.forEdit || !anyMayBeTruncated(summaries)) {
+      return summaries;
+    }
+
+    // at least one filtered CMDT record maxed the retrieved field length
+    // need to rebuild as "forEdit" so we can get the complete record
+    this.forEdit = true;
+    m_customMetadataSelector = new CustomMetadataSelector(
+      this.enforceSecurity,
+      true
+    );
+    // with the new forEdit and CMDT selector, rebuild the records and caches
+    this.index = loadRollups();
+
+    // swap for the "forEdit" records
+    Map<String, RollupSummary> fullMetadataSummariesById = new Map<String, RollupSummary>();
+    for (RollupSummary rs : this.index.summaries) {
+      if (rs.Record instanceof LookupRollupSummary2__mdt && rs.Id != null) {
+        fullMetadataSummariesById.put(rs.Id, rs);
+      }
+    }
+    replaceMetadataSummaries(summaries, fullMetadataSummariesById);
+    return summaries;
+  }
+
+  private static Boolean anyMayBeTruncated(List<RollupSummary> summaries) {
+    for (RollupSummary rs : summaries) {
+      if (rs.Record instanceof LookupRollupSummary2__mdt) {
+        String criteria = ((LookupRollupSummary2__mdt) rs.Record)
+          .RelationshipCriteria2__c;
+        if (
+          criteria != null &&
+          criteria.length() >= LONG_TEXT_RELOAD_THRESHOLD
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static void replaceMetadataSummaries(
+    List<RollupSummary> summaries,
+    Map<String, RollupSummary> replacementsById
+  ) {
+    for (Integer i = 0; i < summaries.size(); i++) {
+      RollupSummary summary = summaries[i];
+      if (!(summary.Record instanceof LookupRollupSummary2__mdt)) {
+        continue;
+      }
+      RollupSummary replacement = replacementsById.get(summary.Id);
+      if (replacement != null) {
+        summaries[i] = replacement;
+      }
+    }
   }
 
   /**
    * Returns lookup rollup summary definitions for all fields
    **/
   public List<RollupSummary> selectAll() {
-    return this.allSummaries;
+    return this.index.summaries;
   }
 
-  private Boolean containsIgnoreCase(Iterable<String> collection, String val) {
-    if (collection == null) {
-      return false;
-    }
-    Iterator<string> i = collection.iterator();
-    while (i.hasNext()) {
-      String s = i.next();
-      if (val == null) {
-        if (s == null) {
-          return true;
-        }
-        continue;
-      }
-      if (val.equalsIgnoreCase(s)) {
-        return true;
+  /**
+   * Lowercases the given values once so they can be matched case-insensitively with containsLowerCase
+   * (a Set lookup per check rather than a scan of the whole collection). A null collection yields an empty set.
+   **/
+  private static Set<String> toLowerCaseSet(Set<String> values) {
+    Set<String> lowerCaseValues = new Set<String>();
+    if (values != null) {
+      for (String value : values) {
+        lowerCaseValues.add(toLowerCaseOrNull(value));
       }
     }
-    return false;
+    return lowerCaseValues;
+  }
+
+  private static Set<String> toLowerCaseModeNames(
+    List<RollupSummaries.CalculationMode> calculationModes
+  ) {
+    Set<String> lowerCaseModeNames = new Set<String>();
+    for (RollupSummaries.CalculationMode cm : calculationModes) {
+      lowerCaseModeNames.add(cm.name().toLowerCase());
+    }
+    return lowerCaseModeNames;
+  }
+
+  /**
+   * Case-insensitive membership check against a set built by toLowerCaseSet (null matches null)
+   **/
+  private static Boolean containsLowerCase(
+    Set<String> lowerCaseValues,
+    String val
+  ) {
+    return lowerCaseValues.contains(toLowerCaseOrNull(val));
+  }
+
+  private static String toLowerCaseOrNull(String val) {
+    return val == null ? null : val.toLowerCase();
   }
 
   /**
@@ -237,10 +374,6 @@ public class RollupSummariesSelector {
    **/
   public class CustomObjectSelector extends fflib_SObjectSelector {
     public CustomObjectSelector(boolean enforceSecurity) {
-      this(enforceSecurity, false);
-    }
-
-    public CustomObjectSelector(boolean enforceSecurity, boolean forEdit) {
       super(false, enforceSecurity, enforceSecurity);
     }
 
@@ -311,6 +444,7 @@ public class RollupSummariesSelector {
         LookupRollupSummary2__mdt.FieldToOrderBy__c,
         LookupRollupSummary2__mdt.ParentObject__c,
         LookupRollupSummary2__mdt.RelationshipCriteria__c,
+        LookupRollupSummary2__mdt.RelationshipCriteria2__c,
         LookupRollupSummary2__mdt.RelationshipCriteriaFields__c,
         LookupRollupSummary2__mdt.RelationshipField__c,
         LookupRollupSummary2__mdt.CalculationSharingMode__c,
@@ -335,13 +469,13 @@ public class RollupSummariesSelector {
     public List<RollupSummary> selectById(Set<String> idSet) {
       if (this.forEdit) {
         return RollupSummary.toList(
-          this.getLookupRollupSummariesWithParameters(
-            newQueryFactory().setCondition('id in :tmpVar1').toSOQL(),
-            new List<Object>{ idSet }
-          )
+          this.queryLookupRollupSummaries(
+            newQueryFactory().setCondition('Id IN :ids').toSOQL(),
+            new Map<String, Object>{ 'ids' => idSet }
+          ),
+          true // records from SOQL are writable
         );
       } else {
-        List<RollupSummary> summaries = new List<RollupSummary>();
         List<SObject> records = new List<SObject>();
         for (String idVal : idSet) {
           SObject record = this.getLookupRollupSummaryByDeveloperNameOrId(
@@ -356,27 +490,24 @@ public class RollupSummariesSelector {
       }
     }
 
-    public List<RollupSummary> selectByDeveloperName(
-      Set<String> developerNames
-    ) {
-      String developerName = new List<String>(developerNames)[0];
+    public List<RollupSummary> selectByDeveloperName(String developerName) {
       if (this.forEdit) {
         return RollupSummary.toList(
-          this.getLookupRollupSummariesWithParameters(
-            newQueryFactory().setCondition('DeveloperName = :tmpVar1').toSOQL(),
-            new List<Object>{ developerName }
-          )
+          this.queryLookupRollupSummaries(
+            newQueryFactory()
+              .setCondition('DeveloperName = :developerName')
+              .toSOQL(),
+            new Map<String, Object>{ 'developerName' => developerName }
+          ),
+          true // records from SOQL are writable
         );
       } else {
-        List<RollupSummary> summaries = new List<RollupSummary>();
         List<SObject> records = new List<SObject>();
         SObject record = this.getLookupRollupSummaryByDeveloperNameOrId(
           developerName
         );
         if (record != null) {
-          records.add(
-            this.getLookupRollupSummaryByDeveloperNameOrId(developerName)
-          );
+          records.add(record);
         }
         return RollupSummary.toList(records);
       }
@@ -388,36 +519,31 @@ public class RollupSummariesSelector {
     public List<RollupSummary> selectAll() {
       if (this.forEdit) {
         return RollupSummary.toList(
-          this.getLookupRollupSummariesWithParameters(
+          this.queryLookupRollupSummaries(
             newQueryFactory()
               .addOrdering(
                 LookupRollupSummary2__mdt.Label,
                 fflib_QueryFactory.SortOrder.ASCENDING
               )
               .toSOQL(),
-            new List<Object>()
-          )
+            new Map<String, Object>()
+          ),
+          true // records from SOQL are writable
         );
       } else {
-        List<RollupSummary> summaries = RollupSummary.toList(
-          this.getLookupRollupSummaries()
-        );
-
-        return sortSummaries(summaries, 'Label', null);
+        return RollupSummary.toList(this.getLookupRollupSummaries());
       }
     }
 
-    protected virtual List<SObject> getLookupRollupSummariesWithParameters(
-      String queryString,
-      List<Object> tmpVars
+    protected virtual List<SObject> queryLookupRollupSummaries(
+      String query,
+      Map<String, Object> bindVariables
     ) {
-      //Executing dynamic SOQL requires any variable binding to be in the same
-      //scope. We only ever use 2 variables in this class, so just hard coding
-      //two temporary variables for the dynamic SOQL to run
-      Object tmpVar1 = tmpVars.size() > 0 ? tmpVars[0] : null;
-      Object tmpVar2 = tmpVars.size() > 1 ? tmpVars[1] : null;
-
-      return Database.query(queryString);
+      return Database.queryWithBinds(
+        query,
+        bindVariables,
+        AccessLevel.SYSTEM_MODE
+      );
     }
 
     protected virtual List<SObject> getLookupRollupSummaries() {
@@ -431,81 +557,143 @@ public class RollupSummariesSelector {
     }
   }
 
-  private static List<RollupSummary> sortSummaries(
-    List<RollupSummary> summaries,
-    String sortField,
-    String sortFieldSecondary
-  ) {
-    List<RollupSummaryComparable> rollupSummaryComparables = new List<RollupSummaryComparable>();
-    for (RollupSummary summary : summaries) {
-      rollupSummaryComparables.add(
-        new RollupSummaryComparable(summary, sortField, sortFieldSecondary)
+  /**
+   * Holds a selector's rollups and narrows down the rollups a select has to examine, so a select costs in
+   * proportion to the rollups that can match rather than to every rollup in the org. Each map holds the rollups
+   * with a given (lower case) key and is built lazily, in one pass, the first time a select needs it.
+   *
+   * Selects still apply their full criteria to every candidate, so results contain the same rollups as scanning
+   * the whole list, including after a caller changes Active or CalculationMode on a cached rollup. The indexed
+   * keys (Id, unique name, child and parent object) are not expected to change on cached rollups. Results are
+   * not sorted: no caller depends on their order. Rollups without an Id (unsaved records) are never selected by Id.
+   **/
+  private class RollupIndex {
+    private final List<RollupSummary> summaries;
+    // the size the maps were built for: if rollups are added to the list, the maps are rebuilt
+    private Integer indexedSize;
+    private Map<String, List<RollupSummary>> byChildObject;
+    private Map<String, List<RollupSummary>> byParentObject;
+    private Map<String, List<RollupSummary>> byUniqueName;
+    // lower case Id
+    private Map<String, List<RollupSummary>> byId;
+    // case sensitive 15 character Id
+    private Map<String, List<RollupSummary>> byShortId;
+
+    private RollupIndex(List<RollupSummary> summaries) {
+      this.summaries = summaries;
+    }
+
+    private List<RollupSummary> candidatesForChildObjects(
+      Set<String> lowerCaseNames
+    ) {
+      resetIfListChanged();
+      if (byChildObject == null) {
+        byChildObject = new Map<String, List<RollupSummary>>();
+        for (RollupSummary rs : summaries) {
+          add(byChildObject, toLowerCaseOrNull(rs.ChildObject), rs);
+        }
+      }
+      return addAll(new List<RollupSummary>(), byChildObject, lowerCaseNames);
+    }
+
+    private List<RollupSummary> candidatesForParentObjects(
+      Set<String> lowerCaseNames
+    ) {
+      resetIfListChanged();
+      if (byParentObject == null) {
+        byParentObject = new Map<String, List<RollupSummary>>();
+        for (RollupSummary rs : summaries) {
+          add(byParentObject, toLowerCaseOrNull(rs.ParentObject), rs);
+        }
+      }
+      return addAll(new List<RollupSummary>(), byParentObject, lowerCaseNames);
+    }
+
+    private List<RollupSummary> candidatesForUniqueNames(
+      Set<String> lowerCaseNames
+    ) {
+      resetIfListChanged();
+      return addAll(
+        new List<RollupSummary>(),
+        getByUniqueName(),
+        lowerCaseNames
       );
     }
 
-    rollupSummaryComparables.sort();
-
-    List<RollupSummary> sortedSummaries = new List<RollupSummary>();
-
-    for (RollupSummaryComparable comparable : rollupSummaryComparables) {
-      sortedSummaries.add(comparable.summary);
-    }
-
-    return sortedSummaries;
-  }
-
-  private class RollupSummaryComparable implements Comparable {
-    private RollupSummary summary;
-    private String fieldToSortOn;
-    private String sortOrder;
-    private String fieldToSortOnSecondary;
-
-    private RollupSummaryComparable(
-      RollupSummary summary,
-      String fieldToSortOn,
-      String fieldToSortOnSecondary
+    /**
+     * A rollup can match on its Id, its 15 character Id and its unique name, so it is only returned once
+     **/
+    private List<RollupSummary> candidatesForIds(
+      Set<String> ids,
+      Set<String> lowerCaseIds
     ) {
-      this.summary = summary;
-      this.fieldToSortOn = fieldToSortOn;
-      this.fieldToSortOnSecondary = fieldToSortOnSecondary;
-    }
-
-    public Integer compareTo(Object compareTo) {
-      RollupSummaryComparable compareToSummary = (RollupSummaryComparable) compareTo;
-
-      // The return value of 0 indicates that both elements are equal.
-      Integer returnValue = 0;
-      if (
-        String.valueOf(this.summary.record.get(this.fieldToSortOn)) >
-        String.valueOf(compareToSummary.summary.record.get(this.fieldToSortOn))
-      ) {
-        // Set return value to a positive value.
-        returnValue = 1;
-      } else if (
-        String.valueOf(this.summary.record.get(this.fieldToSortOn)) <
-        String.valueOf(compareToSummary.summary.record.get(this.fieldToSortOn))
-      ) {
-        // Set return value to a negative value.
-        returnValue = -1;
-      } else if (this.fieldToSortOnSecondary != null) {
-        // First value the same, consider second value
-        if (
-          String.valueOf(this.summary.record.get(this.fieldToSortOnSecondary)) >
-          String.valueOf(
-            compareToSummary.summary.record.get(this.fieldToSortOnSecondary)
-          )
-        ) {
-          return 1;
-        } else if (
-          String.valueOf(this.summary.record.get(this.fieldToSortOnSecondary)) <
-          String.valueOf(
-            compareToSummary.summary.record.get(this.fieldToSortOnSecondary)
-          )
-        ) {
-          return -1;
+      resetIfListChanged();
+      if (byId == null) {
+        byId = new Map<String, List<RollupSummary>>();
+        byShortId = new Map<String, List<RollupSummary>>();
+        for (RollupSummary rs : summaries) {
+          String id = rs.Id;
+          if (id != null) {
+            add(byId, id.toLowerCase(), rs);
+            add(byShortId, id.left(15), rs);
+          }
         }
       }
-      return returnValue;
+      List<RollupSummary> candidates = new List<RollupSummary>();
+      addAll(candidates, byId, lowerCaseIds);
+      addAll(candidates, byShortId, ids);
+      addAll(candidates, getByUniqueName(), lowerCaseIds);
+      return candidates.size() > 1
+        ? new List<RollupSummary>(new Set<RollupSummary>(candidates))
+        : candidates;
+    }
+
+    private Map<String, List<RollupSummary>> getByUniqueName() {
+      if (byUniqueName == null) {
+        byUniqueName = new Map<String, List<RollupSummary>>();
+        for (RollupSummary rs : summaries) {
+          add(byUniqueName, toLowerCaseOrNull(rs.UniqueName), rs);
+        }
+      }
+      return byUniqueName;
+    }
+
+    private void resetIfListChanged() {
+      if (indexedSize != summaries.size()) {
+        indexedSize = summaries.size();
+        byChildObject = null;
+        byParentObject = null;
+        byUniqueName = null;
+        byId = null;
+        byShortId = null;
+      }
+    }
+
+    private void add(
+      Map<String, List<RollupSummary>> rollupsByKey,
+      String key,
+      RollupSummary rollup
+    ) {
+      List<RollupSummary> rollups = rollupsByKey.get(key);
+      if (rollups == null) {
+        rollups = new List<RollupSummary>();
+        rollupsByKey.put(key, rollups);
+      }
+      rollups.add(rollup);
+    }
+
+    private List<RollupSummary> addAll(
+      List<RollupSummary> candidates,
+      Map<String, List<RollupSummary>> rollupsByKey,
+      Set<String> keys
+    ) {
+      for (String key : keys) {
+        List<RollupSummary> rollups = rollupsByKey.get(key);
+        if (rollups != null) {
+          candidates.addAll(rollups);
+        }
+      }
+      return candidates;
     }
   }
 }

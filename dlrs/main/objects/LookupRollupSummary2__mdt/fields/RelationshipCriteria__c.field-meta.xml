@@ -6,7 +6,7 @@
     <fieldManageability>DeveloperControlled</fieldManageability>
     <inlineHelpText
   >SOQL WHERE clause applied when querying Child Object records, e.g. Amount > 200</inlineHelpText>
-    <label>Relationship Criteria</label>
+    <label>Relationship Criteria (Deprecated)</label>
     <length>255</length>
     <required>false</required>
     <type>Text</type>

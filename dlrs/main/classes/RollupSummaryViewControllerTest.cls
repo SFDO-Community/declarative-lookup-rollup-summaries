@@ -194,4 +194,23 @@ private class RollupSummaryViewControllerTest {
 
     return new List<CronTrigger>{ ct1, ct2 };
   }
+
+  @IsTest
+  private static void testViewIsSortedByLabel() {
+    // selector results are unsorted: supply them in reverse order
+    List<RollupSummary> rollups = testRollupData();
+    List<RollupSummary> reversed = new List<RollupSummary>{
+      rollups[1],
+      rollups[0]
+    };
+    RollupSummaryViewController controller = new RollupSummaryViewController(
+      reversed,
+      new List<CronTrigger>()
+    );
+
+    List<RollupSummaryViewController.ViewerObject> viewer = controller.getView();
+
+    Assert.areEqual('test10', viewer[0].label);
+    Assert.areEqual('test11', viewer[1].label);
+  }
 }

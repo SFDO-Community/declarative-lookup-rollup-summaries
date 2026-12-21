@@ -18,7 +18,7 @@ public with sharing class RollupEditorControllerTest {
     FieldToAggregate__c = 'FieldToAgg',
     FieldToOrderBy__c = 'FieldToOrder',
     ParentObject__c = 'ParentObject',
-    RelationshipCriteria__c = 'RelCriteria',
+    RelationshipCriteria2__c = 'RelCriteria',
     RelationshipCriteriaFields__c = 'Field1\nField2',
     RelationshipField__c = 'RelField',
     RowLimit__c = 100,
@@ -26,6 +26,8 @@ public with sharing class RollupEditorControllerTest {
     TestCodeParent__c = 'ParentTestCode',
     TestCodeSeeAllData__c = true
   );
+
+  static RollupSummary lupSum = new RollupSummary(lup);
 
   @IsTest
   static void testGetAllRollupConfigs() {
@@ -57,6 +59,7 @@ public with sharing class RollupEditorControllerTest {
         FieldToOrderBy__c,
         ParentObject__c,
         RelationshipCriteria__c,
+        RelationshipCriteria2__c,
         RelationshipCriteriaFields__c,
         RelationshipField__c,
         RowLimit__c,
@@ -88,7 +91,7 @@ public with sharing class RollupEditorControllerTest {
   @IsTest
   static void testValidateRollupConfig() {
     RollupEditorController.RollupConfig cfg = new RollupEditorController.RollupConfig(
-      lup
+      lupSum
     );
     Map<String, List<String>> errors = RollupEditorController.validateRollupConfig(
       JSON.serialize(cfg)
@@ -102,7 +105,7 @@ public with sharing class RollupEditorControllerTest {
   @IsTest
   static void testSaveRollupConfig() {
     RollupEditorController.RollupConfig cfg = new RollupEditorController.RollupConfig(
-      lup
+      lupSum
     );
     try {
       Id depId = RollupEditorController.saveRollupConfig(JSON.serialize(cfg));
@@ -151,7 +154,7 @@ public with sharing class RollupEditorControllerTest {
   @IsTest
   static void testRollupConfig() {
     RollupEditorController.RollupConfig cfg = new RollupEditorController.RollupConfig(
-      lup
+      lupSum
     );
     Assert.areEqual(lup.Id, cfg.id);
     Assert.areEqual(lup.Label, cfg.label);
@@ -168,7 +171,7 @@ public with sharing class RollupEditorControllerTest {
     Assert.areEqual(lup.FieldToAggregate__c, cfg.fieldToAggregate);
     Assert.areEqual(lup.FieldToOrderBy__c, cfg.fieldToOrderBy);
     Assert.areEqual(lup.ParentObject__c, cfg.parentObject);
-    Assert.areEqual(lup.RelationshipCriteria__c, cfg.relationshipCriteria);
+    Assert.areEqual(lup.RelationshipCriteria2__c, cfg.relationshipCriteria);
     Assert.areEqual(
       lup.RelationshipCriteriaFields__c,
       cfg.relationshipCriteriaFields
@@ -198,7 +201,7 @@ public with sharing class RollupEditorControllerTest {
     Assert.areEqual(cfg.fieldToAggregate, newLup.FieldToAggregate__c);
     Assert.areEqual(cfg.fieldToOrderBy, newLup.FieldToOrderBy__c);
     Assert.areEqual(cfg.parentObject, newLup.ParentObject__c);
-    Assert.areEqual(cfg.relationshipCriteria, newLup.RelationshipCriteria__c);
+    Assert.areEqual(cfg.relationshipCriteria, newLup.RelationshipCriteria2__c);
     Assert.areEqual(
       cfg.relationshipCriteriaFields,
       newLup.RelationshipCriteriaFields__c

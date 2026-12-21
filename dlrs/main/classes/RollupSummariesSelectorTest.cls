@@ -65,49 +65,6 @@ private with sharing class RollupSummariesSelectorTest {
   }
 
   @isTest
-  private static void selectAll_NotForEdit_SortOrder_MDT() {
-    RollupSummariesSelector.CustomMetadataSelector metadataSelector = new MockedCustomMetadataSelector(
-      false
-    );
-
-    Test.startTest();
-    List<RollupSummary> summaries = metadataSelector.selectAll();
-    Test.stopTest();
-
-    System.assertEquals(
-      5,
-      summaries.size(),
-      'All of the records should have been returned'
-    );
-
-    System.assertEquals(
-      'A Summary',
-      String.valueOf(summaries[0].record.get('Label')),
-      'The summaries should be returned in ASC order by Label'
-    );
-    System.assertEquals(
-      'B Summary',
-      String.valueOf(summaries[1].record.get('Label')),
-      'The summaries should be returned in ASC order by Label'
-    );
-    System.assertEquals(
-      'C Summary',
-      String.valueOf(summaries[2].record.get('Label')),
-      'The summaries should be returned in ASC order by Label'
-    );
-    System.assertEquals(
-      'D Summary',
-      String.valueOf(summaries[3].record.get('Label')),
-      'The summaries should be returned in ASC order by Label'
-    );
-    System.assertEquals(
-      'E Summary',
-      String.valueOf(summaries[4].record.get('Label')),
-      'The summaries should be returned in ASC order by Label'
-    );
-  }
-
-  @isTest
   private static void selectActiveByUniqueName_notForEdit_MDT() {
     RollupSummariesSelector rollupSelector = new RollupSummariesSelector(
       false,
@@ -145,68 +102,6 @@ private with sharing class RollupSummariesSelectorTest {
     );
     System.assertEquals(0, Limits.getQueries());
     Test.stopTest();
-  }
-
-  // TODO: may not be necessary anymore if it is duplicating work
-  // largely because we don't have a method to inject a mock prior to construction
-  // and now the constructor is building the full object cache and not querying again
-  @isTest
-  private static void selectActiveByUniqueName_NotForEdit_SortOrder() {
-    MockedCustomMetadataSelector mock = new MockedCustomMetadataSelector(false);
-    RollupSummariesSelector.CustomMetadataSelector metadataSelector = mock;
-
-    // fill cache
-    RollupSummariesSelector.setRollupCache(
-      false,
-      false,
-      RollupSummary.toList(mock.summariesByDeveloperName.values())
-    );
-
-    RollupSummariesSelector rollupSelector = new RollupSummariesSelector(
-      false,
-      false
-    );
-
-    Set<String> uniqueNames = new Set<String>{
-      'A_Summary',
-      'B_Summary',
-      'C_Summary',
-      'D_Summary',
-      'E_Summary'
-    };
-
-    Test.startTest();
-    List<RollupSummary> summaries = rollupSelector.selectActiveByUniqueName(
-      uniqueNames
-    );
-    Test.stopTest();
-
-    System.assertEquals(
-      4,
-      summaries.size(),
-      'Only the active summaries should be returned'
-    );
-
-    System.assertEquals(
-      'D_Summary',
-      String.valueOf(summaries[0].record.get('DeveloperName')),
-      'The summaries should be returned in ASC order by ParentObject__c, and then RelationshipField__c'
-    );
-    System.assertEquals(
-      'A_Summary',
-      String.valueOf(summaries[1].record.get('DeveloperName')),
-      'The summaries should be returned in ASC order by ParentObject__c, and then RelationshipField__c'
-    );
-    System.assertEquals(
-      'B_Summary',
-      String.valueOf(summaries[2].record.get('DeveloperName')),
-      'The summaries should be returned in ASC order by ParentObject__c, and then RelationshipField__c'
-    );
-    System.assertEquals(
-      'E_Summary',
-      String.valueOf(summaries[3].record.get('DeveloperName')),
-      'The summaries should be returned in ASC order by ParentObject__c, and then RelationshipField__c'
-    );
   }
 
   @isTest
@@ -254,65 +149,6 @@ private with sharing class RollupSummariesSelectorTest {
     Test.stopTest();
   }
 
-  // Is constructing the mock useful here or maybe should be a list of static returns and a method to populate the cache
-  @isTest
-  private static void selectActiveByChildObject_NotForEdit_SortOrder_MDT() {
-    MockedCustomMetadataSelector mock = new MockedCustomMetadataSelector(false);
-
-    RollupSummariesSelector.setRollupCache(
-      false,
-      false,
-      RollupSummary.toList(mock.summariesByDeveloperName.values())
-    );
-    RollupSummariesSelector rollupSelector = new RollupSummariesSelector(
-      false,
-      false
-    );
-
-    Set<String> uniqueNames = new Set<String>{
-      'A_Summary',
-      'B_Summary',
-      'C_Summary',
-      'D_Summary',
-      'E_Summary'
-    };
-
-    Test.startTest();
-    List<RollupSummary> summaries = rollupSelector.selectActiveByChildObject(
-      RollupSummaries.CalculationMode.Realtime,
-      new Set<String>{ 'X', 'Y' }
-    );
-    Test.stopTest();
-
-    System.assertEquals(
-      2,
-      summaries.size(),
-      'Only the active summaries should be returned'
-    );
-
-    System.assertEquals(
-      'D_Summary',
-      String.valueOf(summaries[0].record.get('DeveloperName')),
-      'The summaries should be returned in ASC order by ParentObject__c, and then RelationshipField__c'
-    );
-    System.assertEquals(
-      'Realtime',
-      String.valueOf(summaries[0].record.get('CalculationMode__c')),
-      'Only the Realtime calculation modes should be returned'
-    );
-
-    System.assertEquals(
-      'A_Summary',
-      String.valueOf(summaries[1].record.get('DeveloperName')),
-      'The summaries should be returned in ASC order by ParentObject__c, and then RelationshipField__c'
-    );
-    System.assertEquals(
-      'Realtime',
-      String.valueOf(summaries[1].record.get('CalculationMode__c')),
-      'Only the Realtime calculation modes should be returned'
-    );
-  }
-
   @isTest
   private static void selectByDeveloperName_notForEdit_MDT() {
     MockedCustomMetadataSelector mock = new MockedCustomMetadataSelector(false);
@@ -321,7 +157,7 @@ private with sharing class RollupSummariesSelectorTest {
     Test.startTest();
 
     List<RollupSummary> summaries = metadataSelector.selectByDeveloperName(
-      new Set<String>{ 'A_Summary' }
+      'A_Summary'
     );
 
     Test.stopTest();
@@ -350,7 +186,7 @@ private with sharing class RollupSummariesSelectorTest {
 
     //There are no records in the database, just use an empty Set to check against query limits
     List<RollupSummary> summaries = metadataSelector.selectByDeveloperName(
-      new Set<String>{ 'A_Summary' }
+      'A_Summary'
     );
 
     Test.stopTest();
@@ -373,7 +209,7 @@ private with sharing class RollupSummariesSelectorTest {
     Test.startTest();
 
     try {
-      metadataSelector.selectByDeveloperName(new Set<String>{ 'A_Summary' });
+      metadataSelector.selectByDeveloperName('A_Summary');
     } catch (System.QueryException ex) {
       unexpectedEx = ex;
     }
@@ -452,6 +288,30 @@ private with sharing class RollupSummariesSelectorTest {
   }
 
   @isTest
+  private static void forEdit_AfterForRead_ReusesCustomObjectRollups() {
+    Test.startTest();
+    new RollupSummariesSelector(false, false);
+    Assert.areEqual(
+      1,
+      Limits.getQueries(),
+      'forRead queries the custom object rollups (custom metadata comes from getAll())'
+    );
+    new RollupSummariesSelector(false, true);
+    Assert.areEqual(
+      2,
+      Limits.getQueries(),
+      'forEdit only queries the custom metadata rollups, reusing the cached custom object rollups'
+    );
+    new RollupSummariesSelector(true, true);
+    Assert.areEqual(
+      4,
+      Limits.getQueries(),
+      'Custom object rollups are cached per security setting'
+    );
+    Test.stopTest();
+  }
+
+  @isTest
   private static void selectById_ForEdit_queryValidation_MDT() {
     RollupSummariesSelector.CustomMetadataSelector metadataSelector = new RollupSummariesSelector.CustomMetadataSelector(
       false,
@@ -474,6 +334,319 @@ private with sharing class RollupSummariesSelectorTest {
       unexpectedEx,
       'SOQL query should not throw an exception'
     );
+  }
+
+  /**
+   * Caches a forRead set where A_Summary's RelationshipCriteria2__c is truncated (as getAll() does)
+   * and, optionally, a forEdit set holding the full value (as SOQL does)
+   **/
+  private static void setupTruncatedCaches(
+    String fullCriteria,
+    Boolean cacheForEdit
+  ) {
+    MockedCustomMetadataSelector mock = new MockedCustomMetadataSelector(false);
+    List<SObject> fullRecords = new List<SObject>();
+    List<SObject> truncatedRecords = new List<SObject>();
+    for (LookupRollupSummary2__mdt r : mock.summariesByDeveloperName.values()) {
+      LookupRollupSummary2__mdt full = r.clone(true, true);
+      LookupRollupSummary2__mdt truncated = r.clone(true, true);
+      if (r.DeveloperName == 'A_Summary') {
+        full.RelationshipCriteria2__c = fullCriteria;
+        truncated.RelationshipCriteria2__c = fullCriteria.left(255);
+      }
+      fullRecords.add(full);
+      truncatedRecords.add(truncated);
+    }
+    RollupSummariesSelector.setRollupCache(
+      false,
+      false,
+      RollupSummary.toList(truncatedRecords)
+    );
+    if (cacheForEdit) {
+      RollupSummariesSelector.setRollupCache(
+        false,
+        true,
+        RollupSummary.toList(fullRecords)
+      );
+    }
+  }
+
+  @isTest
+  private static void longCriteria_KeepsCustomObjectRollupWithSameUniqueName() {
+    // Only the forRead rollups are cached: the selector upgrades to forEdit (querying the org's Custom Metadata)
+    // because A_Summary's criteria may be truncated, then swaps in fully loaded Custom Metadata rollups by Id
+    MockedCustomMetadataSelector mock = new MockedCustomMetadataSelector(false);
+    LookupRollupSummary2__mdt truncated = mock.summariesByDeveloperName.get(
+        'A_Summary'
+      )
+      .clone(true, true);
+    truncated.RelationshipCriteria2__c = longCriteria().left(255);
+    // a Custom Object rollup sharing the unique name (as a rollup migrated to Custom Metadata may)
+    LookupRollupSummary__c customObject = new LookupRollupSummary__c(
+      Id = LookupRollupSummary__c.SObjectType.getDescribe().getKeyPrefix() +
+        '000000000001',
+      UniqueName__c = 'A_Summary',
+      Active__c = true
+    );
+    RollupSummariesSelector.setRollupCache(
+      false,
+      false,
+      RollupSummary.toList(new List<SObject>{ customObject, truncated })
+    );
+
+    List<RollupSummary> summaries = new RollupSummariesSelector(false, false)
+      .selectByUniqueName(new Set<String>{ 'A_Summary' });
+
+    Assert.areEqual(2, summaries.size(), 'Both A_Summary rollups are returned');
+    Assert.isTrue(
+      summaries[0].Record === customObject,
+      'The Custom Object rollup is kept'
+    );
+    Assert.isTrue(
+      summaries[1].Record instanceof LookupRollupSummary2__mdt,
+      'The Custom Metadata rollup is not replaced by the Custom Object rollup'
+    );
+  }
+
+  private static RollupSummary findByUniqueName(
+    List<RollupSummary> summaries,
+    String uniqueName
+  ) {
+    for (RollupSummary rs : summaries) {
+      if (rs.UniqueName == uniqueName) {
+        return rs;
+      }
+    }
+    return null;
+  }
+
+  private static String longCriteria() {
+    return 'Amount > 1 AND '.repeat(30) + 'Amount > 0';
+  }
+
+  @isTest
+  private static void selectActiveByChildObject_LongCriteria_UsesForEditCache() {
+    String fullCriteria = longCriteria();
+    setupTruncatedCaches(fullCriteria, true);
+    RollupSummariesSelector rollupSelector = new RollupSummariesSelector(
+      false,
+      false
+    );
+    // created before the swap, should still pick up the fully loaded rollups
+    RollupSummariesSelector earlierSelector = new RollupSummariesSelector(
+      false,
+      false
+    );
+
+    Test.startTest();
+    List<RollupSummary> summaries = rollupSelector.selectActiveByChildObject(
+      RollupSummaries.CalculationMode.Realtime,
+      new Set<String>{ 'X' }
+    );
+    Assert.areEqual(0, Limits.getQueries(), 'forEdit cache should be reused');
+    Test.stopTest();
+
+    Assert.areEqual(
+      fullCriteria,
+      findByUniqueName(summaries, 'A_Summary').RelationshipCriteria
+    );
+    Assert.areEqual(
+      fullCriteria,
+      findByUniqueName(
+          new RollupSummariesSelector(false, false).selectAll(),
+          'A_Summary'
+        )
+        .RelationshipCriteria,
+      'New selectors should use the fully loaded forEdit rollups'
+    );
+    Assert.areEqual(
+      fullCriteria,
+      earlierSelector.selectByUniqueName(new Set<String>{ 'A_Summary' })[0]
+        .RelationshipCriteria
+    );
+  }
+
+  @isTest
+  private static void selectById_LongCriteria_UsesForEditCache() {
+    String fullCriteria = longCriteria();
+    setupTruncatedCaches(fullCriteria, true);
+    RollupSummariesSelector rollupSelector = new RollupSummariesSelector(
+      false,
+      false
+    );
+
+    Test.startTest();
+    List<RollupSummary> summaries = rollupSelector.selectById(
+      new Set<String>{ 'A_Summary' }
+    );
+    Test.stopTest();
+
+    Assert.areEqual(1, summaries.size());
+    Assert.areEqual(fullCriteria, summaries[0].RelationshipCriteria);
+  }
+
+  @isTest
+  private static void selectByUniqueName_LongCriteria_BuildsForEditCache() {
+    setupTruncatedCaches(longCriteria(), false);
+    RollupSummariesSelector rollupSelector = new RollupSummariesSelector(
+      false,
+      false
+    );
+
+    Test.startTest();
+    rollupSelector.selectByUniqueName(new Set<String>{ 'A_Summary' });
+    Assert.areEqual(
+      1,
+      Limits.getQueries(),
+      'forEdit cache should only query custom metadata, reusing the loaded custom object rollups'
+    );
+    rollupSelector.selectByUniqueName(new Set<String>{ 'A_Summary' });
+    new RollupSummariesSelector(false, true).selectAll();
+    Assert.areEqual(
+      1,
+      Limits.getQueries(),
+      'Later calls should be served from the rebuilt caches'
+    );
+    Test.stopTest();
+  }
+
+  @isTest
+  private static void selectActiveByChildObject_LongCriteriaOnOtherObject_NoReload() {
+    // B_Summary (child Y) may be truncated, the rollups on child X are not
+    MockedCustomMetadataSelector mock = new MockedCustomMetadataSelector(false);
+    mock.summariesByDeveloperName.get('B_Summary')
+      .RelationshipCriteria2__c = longCriteria().left(255);
+    mock.summariesByDeveloperName.get('A_Summary')
+      .RelationshipCriteria2__c = 'Amount > 0';
+    RollupSummariesSelector.setRollupCache(
+      false,
+      false,
+      RollupSummary.toList(mock.summariesByDeveloperName.values())
+    );
+    RollupSummariesSelector rollupSelector = new RollupSummariesSelector(
+      false,
+      false
+    );
+
+    Test.startTest();
+    List<RollupSummary> summaries = rollupSelector.selectActiveByChildObject(
+      new List<RollupSummaries.CalculationMode>{
+        RollupSummaries.CalculationMode.Realtime,
+        RollupSummaries.CalculationMode.Developer
+      },
+      new Set<String>{ 'X' }
+    );
+    Assert.areEqual(
+      0,
+      Limits.getQueries(),
+      'Long criteria on another child object should not trigger a SOQL reload'
+    );
+    Assert.areEqual(
+      new Set<String>{ 'A_Summary', 'D_Summary' },
+      uniqueNamesOf(summaries)
+    );
+    Assert.areEqual(
+      'Amount > 0',
+      findByUniqueName(summaries, 'A_Summary').RelationshipCriteria
+    );
+
+    // the object with the long criteria does reload
+    rollupSelector.selectActiveByChildObject(
+      RollupSummaries.CalculationMode.Developer,
+      new Set<String>{ 'Y' }
+    );
+    Assert.areEqual(
+      1,
+      Limits.getQueries(),
+      'Long criteria on the selected child object should reload the custom metadata'
+    );
+    Test.stopTest();
+  }
+
+  @isTest
+  private static void longCriteria_ReloadsFromExactlyTruncatedLength() {
+    // getAll() returns a truncated value as exactly its first 255 characters
+    Assert.areEqual(255, RollupSummariesSelector.LONG_TEXT_RELOAD_THRESHOLD);
+    for (Integer length : new List<Integer>{ 254, 255 }) {
+      RollupSummariesSelector.clearRollupCache();
+      MockedCustomMetadataSelector mock = new MockedCustomMetadataSelector(
+        false
+      );
+      // trailing whitespace is kept by the truncation, so it counts towards the length
+      mock.summariesByDeveloperName.get('A_Summary')
+        .RelationshipCriteria2__c = 'Amount > 0 AND'.rightPad(length);
+      RollupSummariesSelector.setRollupCache(
+        false,
+        false,
+        RollupSummary.toList(mock.summariesByDeveloperName.values())
+      );
+      Integer queriesBefore = Limits.getQueries();
+
+      new RollupSummariesSelector(false, false)
+        .selectByUniqueName(new Set<String>{ 'A_Summary' });
+
+      Assert.areEqual(
+        length == 255 ? 1 : 0,
+        Limits.getQueries() - queriesBefore,
+        'A ' +
+          length +
+          ' character criteria ' +
+          (length == 255 ? 'may be truncated and reloads' : 'is complete')
+      );
+    }
+  }
+
+  @isTest
+  private static void selectByUniqueName_ShortCriteria_NoReload() {
+    MockedCustomMetadataSelector mock = new MockedCustomMetadataSelector(false);
+    mock.summariesByDeveloperName.get('A_Summary')
+      .RelationshipCriteria2__c = 'Amount > 0';
+    RollupSummariesSelector.setRollupCache(
+      false,
+      false,
+      RollupSummary.toList(mock.summariesByDeveloperName.values())
+    );
+    RollupSummariesSelector rollupSelector = new RollupSummariesSelector(
+      false,
+      false
+    );
+
+    Test.startTest();
+    List<RollupSummary> summaries = rollupSelector.selectActiveByUniqueName(
+      new Set<String>{ 'A_Summary' }
+    );
+    Assert.areEqual(
+      0,
+      Limits.getQueries(),
+      'Short criteria should not trigger a SOQL reload'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('Amount > 0', summaries[0].RelationshipCriteria);
+  }
+
+  @isTest
+  private static void relationshipCriteria_PrefersLongField() {
+    RollupSummary rs = new RollupSummary(
+      new LookupRollupSummary2__mdt(
+        RelationshipCriteria__c = 'short',
+        RelationshipCriteria2__c = 'long'
+      )
+    );
+    Assert.areEqual('long', rs.RelationshipCriteria);
+
+    RollupSummary legacy = new RollupSummary(
+      new LookupRollupSummary2__mdt(RelationshipCriteria__c = 'short')
+    );
+    Assert.areEqual('short', legacy.RelationshipCriteria);
+  }
+
+  private static Set<String> uniqueNamesOf(List<RollupSummary> summaries) {
+    Set<String> names = new Set<String>();
+    for (RollupSummary summary : summaries) {
+      names.add(summary.UniqueName);
+    }
+    return names;
   }
 
   private class MockedCustomMetadataSelector extends RollupSummariesSelector.CustomMetadataSelector {
@@ -559,9 +732,9 @@ private with sharing class RollupSummariesSelectorTest {
       super(enforceSecurity, forEdit);
     }
 
-    protected override List<SObject> getLookupRollupSummariesWithParameters(
+    protected override List<SObject> queryLookupRollupSummaries(
       String query,
-      List<Object> tmpVars
+      Map<String, Object> bindVariables
     ) {
       this.getLookupRollupSummariesForEditCalled = true;
       return this.summariesByDeveloperName.values();

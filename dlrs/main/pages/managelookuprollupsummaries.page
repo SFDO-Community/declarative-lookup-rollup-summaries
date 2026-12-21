@@ -79,9 +79,9 @@
 							</div>
 						</apex:outputPanel>
 					</apex:pageBlockSectionItem>
-					<apex:pageBlockSectionItem helpText="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteria__c.inlineHelpText}">
-						<apex:outputLabel value="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteria__c.Label}" />
-						<apex:inputText size="60" value="{!LookupRollupSummary.RelationshipCriteria__c}" />
+					<apex:pageBlockSectionItem helpText="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteria2__c.inlineHelpText}">
+						<apex:outputLabel value="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteria2__c.Label}" />
+						<apex:inputText size="60" value="{!LookupRollupSummary.RelationshipCriteria2__c}" />
 					</apex:pageBlockSectionItem>
 					<apex:pageBlockSectionItem />
 					<apex:pageBlockSectionItem helpText="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteriaFields__c.inlineHelpText}">

@@ -26,11 +26,7 @@
 
 /**
  * Wrapper class abstracts away from the underlying storage approached used for the rollup, this allows
- *   for the tools domain and service layer logic to work regardless of how the rollup summary is stored
- *
- *   TODO: I may implement this in due course differently, to use a small factory pattern and
- *         leverage explicit references to the Custom Object or Custom Metadata fields, likely
- *         faster and also ensures the compiler is aware of the references
+ * for the tools domain and service layer logic to work regardless of how the rollup summary is stored.
  **/
 public class RollupSummary {
   /**
@@ -41,7 +37,20 @@ public class RollupSummary {
   /**
    * Provides a means to log field level errors against the wrapped record
    **/
-  public RecordMetadata Fields { get; private set; }
+  public RecordMetadata Fields {
+    get {
+      if (fieldsMetadata == null) {
+        fieldsMetadata = new RecordMetadata(this);
+      }
+      return fieldsMetadata;
+    }
+  }
+
+  private RecordMetadata fieldsMetadata;
+
+  // The wrapped record as its concrete type: one of these is set, the other is null
+  private LookupRollupSummary__c custObjRecord;
+  private LookupRollupSummary2__mdt mdtRecord;
 
   /**
    * Record level error message
@@ -49,266 +58,371 @@ public class RollupSummary {
   public String Error { get; private set; }
 
   /**
-   * Wraps the given LookupRollupSummary__c or LookupRollupSummary2__c
+   * Wraps the given LookupRollupSummary__c or LookupRollupSummary2__mdt
    **/
   public RollupSummary(SObject record) {
-    this.Record = migrate(record);
-    this.Fields = new RecordMetadata(this);
+    this(record, false);
+  }
+
+  private RollupSummary(SObject record, Boolean recordIsWritable) {
+    if (record instanceof LookupRollupSummary__c) {
+      this.Record = record;
+      this.custObjRecord = (LookupRollupSummary__c) record;
+    } else {
+      this.Record = recordIsWritable ? record : writableCopy(record);
+      this.mdtRecord = (LookupRollupSummary2__mdt) this.Record;
+    }
   }
 
   public String Id {
     get {
-      return (String) Record.get('Id');
+      return custObjRecord != null ? custObjRecord.Id : mdtRecord.Id;
     }
   }
 
+  /**
+   * The Custom Object's Name, or the Custom Metadata record's Label
+   **/
   public String Name {
     get {
-      return (String) Record.get(
-        Record instanceof LookupRollupSummary__c ? 'Name' : 'Label'
-      );
+      return custObjRecord != null ? custObjRecord.Name : mdtRecord.Label;
     }
     set {
-      Record.put('Name', value);
+      if (custObjRecord != null) {
+        custObjRecord.Name = value;
+      } else {
+        mdtRecord.Label = value;
+      }
     }
   }
 
   public Boolean Active {
     get {
-      return (Boolean) Record.get('Active__c');
+      return custObjRecord != null
+        ? custObjRecord.Active__c
+        : mdtRecord.Active__c;
     }
     set {
-      Record.put('Active__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.Active__c = value;
+      } else {
+        mdtRecord.Active__c = value;
+      }
     }
   }
 
   public String AggregateOperation {
     get {
-      return (String) Record.get('AggregateOperation__c');
+      return custObjRecord != null
+        ? custObjRecord.AggregateOperation__c
+        : mdtRecord.AggregateOperation__c;
     }
     set {
-      Record.put('AggregateOperation__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.AggregateOperation__c = value;
+      } else {
+        mdtRecord.AggregateOperation__c = value;
+      }
     }
   }
 
   public String AggregateResultField {
     get {
-      return (String) Record.get('AggregateResultField__c');
+      return custObjRecord != null
+        ? custObjRecord.AggregateResultField__c
+        : mdtRecord.AggregateResultField__c;
     }
     set {
-      Record.put('AggregateResultField__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.AggregateResultField__c = value;
+      } else {
+        mdtRecord.AggregateResultField__c = value;
+      }
     }
   }
 
   public String BypassCustPermApiName {
     get {
-      if (Record instanceof LookupRollupSummary2__mdt) {
-        return (String) Record.get('BypassPermissionApiName__c');
-      } else {
-        return null;
-      }
+      return mdtRecord != null ? mdtRecord.BypassPermissionApiName__c : null;
     }
     set {
-      if (Record instanceof LookupRollupSummary2__mdt) {
-        Record.put('BypassPermissionApiName__c', value);
+      if (mdtRecord != null) {
+        mdtRecord.BypassPermissionApiName__c = value;
       }
     }
   }
 
   public String CalculationMode {
     get {
-      return (String) Record.get('CalculationMode__c');
+      return custObjRecord != null
+        ? custObjRecord.CalculationMode__c
+        : mdtRecord.CalculationMode__c;
     }
     set {
-      Record.put('CalculationMode__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.CalculationMode__c = value;
+      } else {
+        mdtRecord.CalculationMode__c = value;
+      }
     }
   }
 
   public String CalculationSharingMode {
     get {
-      return (String) Record.get('CalculationSharingMode__c');
+      return custObjRecord != null
+        ? custObjRecord.CalculationSharingMode__c
+        : mdtRecord.CalculationSharingMode__c;
     }
     set {
-      Record.put('CalculationSharingMode__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.CalculationSharingMode__c = value;
+      } else {
+        mdtRecord.CalculationSharingMode__c = value;
+      }
     }
   }
 
   public String ChildObject {
     get {
-      return (String) Record.get('ChildObject__c');
+      return custObjRecord != null
+        ? custObjRecord.ChildObject__c
+        : mdtRecord.ChildObject__c;
     }
     set {
-      Record.put('ChildObject__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.ChildObject__c = value;
+      } else {
+        mdtRecord.ChildObject__c = value;
+      }
     }
   }
 
   public String ConcatenateDelimiter {
     get {
-      return (String) Record.get('ConcatenateDelimiter__c');
+      return custObjRecord != null
+        ? custObjRecord.ConcatenateDelimiter__c
+        : mdtRecord.ConcatenateDelimiter__c;
     }
     set {
-      Record.put('ConcatenateDelimiter__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.ConcatenateDelimiter__c = value;
+      } else {
+        mdtRecord.ConcatenateDelimiter__c = value;
+      }
     }
   }
 
   public String Description {
     get {
-      return (String) Record.get('Description__c');
+      return custObjRecord != null
+        ? custObjRecord.Description__c
+        : mdtRecord.Description__c;
     }
     set {
-      Record.put('Description__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.Description__c = value;
+      } else {
+        mdtRecord.Description__c = value;
+      }
     }
   }
 
   public String FieldToAggregate {
     get {
-      return (String) Record.get('FieldToAggregate__c');
+      return custObjRecord != null
+        ? custObjRecord.FieldToAggregate__c
+        : mdtRecord.FieldToAggregate__c;
     }
     set {
-      Record.put('FieldToAggregate__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.FieldToAggregate__c = value;
+      } else {
+        mdtRecord.FieldToAggregate__c = value;
+      }
     }
   }
 
   public String FieldToOrderBy {
     get {
-      return (String) Record.get('FieldToOrderBy__c');
+      return custObjRecord != null
+        ? custObjRecord.FieldToOrderBy__c
+        : mdtRecord.FieldToOrderBy__c;
     }
     set {
-      Record.put('FieldToOrderBy__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.FieldToOrderBy__c = value;
+      } else {
+        mdtRecord.FieldToOrderBy__c = value;
+      }
     }
   }
 
+  /**
+   * The Custom Object's UniqueName__c, or the Custom Metadata record's DeveloperName
+   **/
   public String UniqueName {
     get {
-      return (String) Record.get(
-        Record instanceof LookupRollupSummary__c
-          ? 'UniqueName__c'
-          : 'DeveloperName'
-      );
+      return custObjRecord != null
+        ? custObjRecord.UniqueName__c
+        : mdtRecord.DeveloperName;
     }
     set {
-      Record.put(
-        Record instanceof LookupRollupSummary__c
-          ? 'UniqueName__c'
-          : 'DeveloperName',
-        value
-      );
+      if (custObjRecord != null) {
+        custObjRecord.UniqueName__c = value;
+      } else {
+        mdtRecord.DeveloperName = value;
+      }
     }
   }
 
   public String ParentObject {
     get {
-      return (String) Record.get('ParentObject__c');
+      return custObjRecord != null
+        ? custObjRecord.ParentObject__c
+        : mdtRecord.ParentObject__c;
     }
     set {
-      Record.put('ParentObject__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.ParentObject__c = value;
+      } else {
+        mdtRecord.ParentObject__c = value;
+      }
     }
   }
 
   public String RelationshipCriteria {
     get {
-      return (String) Record.get('RelationshipCriteria__c');
+      if (custObjRecord != null) {
+        return custObjRecord.RelationshipCriteria__c;
+      }
+      return String.isNotBlank(mdtRecord.RelationshipCriteria2__c)
+        ? mdtRecord.RelationshipCriteria2__c
+        : mdtRecord.RelationshipCriteria__c;
     }
     set {
-      Record.put('RelationshipCriteria__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.RelationshipCriteria__c = value;
+      } else {
+        mdtRecord.RelationshipCriteria2__c = value;
+        mdtRecord.RelationshipCriteria__c = null;
+      }
     }
   }
 
   public String RelationshipCriteriaFields {
     get {
-      return (String) Record.get('RelationshipCriteriaFields__c');
+      return custObjRecord != null
+        ? custObjRecord.RelationshipCriteriaFields__c
+        : mdtRecord.RelationshipCriteriaFields__c;
     }
     set {
-      Record.put('RelationshipCriteriaFields__c', value?.trim());
+      String trimmed = value?.trim();
+      if (custObjRecord != null) {
+        custObjRecord.RelationshipCriteriaFields__c = trimmed;
+      } else {
+        mdtRecord.RelationshipCriteriaFields__c = trimmed;
+      }
     }
   }
 
   public String RelationshipField {
     get {
-      return (String) Record.get('RelationshipField__c');
+      return custObjRecord != null
+        ? custObjRecord.RelationshipField__c
+        : mdtRecord.RelationshipField__c;
     }
     set {
-      Record.put('RelationshipField__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.RelationshipField__c = value;
+      } else {
+        mdtRecord.RelationshipField__c = value;
+      }
     }
   }
 
   public String TestCode {
     get {
-      return (String) Record.get(
-        Record instanceof LookupRollupSummary2__mdt
-          ? 'TestCode2__c'
-          : 'TestCode__c'
-      );
+      if (custObjRecord != null) {
+        return custObjRecord.TestCode__c;
+      }
+      return String.isNotBlank(mdtRecord.TestCode2__c)
+        ? mdtRecord.TestCode2__c
+        : mdtRecord.TestCode__c;
     }
     set {
-      Record.put(
-        Record instanceof LookupRollupSummary2__mdt
-          ? 'TestCode2__c'
-          : 'TestCode__c',
-        value
-      );
+      if (custObjRecord != null) {
+        custObjRecord.TestCode__c = value;
+      } else {
+        mdtRecord.TestCode2__c = value;
+        mdtRecord.TestCode__c = null;
+      }
     }
   }
 
   public String TestCodeParent {
     get {
-      if (Record instanceof LookupRollupSummary2__mdt) {
-        return (String) Record.get('TestCodeParent__c');
-      } else {
-        return null;
-      }
+      return mdtRecord != null ? mdtRecord.TestCodeParent__c : null;
     }
     set {
-      if (Record instanceof LookupRollupSummary2__mdt) {
-        Record.put('TestCodeParent__c', value);
+      if (mdtRecord != null) {
+        mdtRecord.TestCodeParent__c = value;
       }
     }
   }
 
   public Boolean TestCodeSeeAllData {
     get {
-      return (Boolean) Record.get('TestCodeSeeAllData__c');
+      return custObjRecord != null
+        ? custObjRecord.TestCodeSeeAllData__c
+        : mdtRecord.TestCodeSeeAllData__c;
     }
     set {
-      Record.put('TestCodeSeeAllData__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.TestCodeSeeAllData__c = value;
+      } else {
+        mdtRecord.TestCodeSeeAllData__c = value;
+      }
     }
   }
 
   public Boolean AggregateAllRows {
     get {
-      return (Boolean) Record.get('AggregateAllRows__c');
+      return custObjRecord != null
+        ? custObjRecord.AggregateAllRows__c
+        : mdtRecord.AggregateAllRows__c;
     }
     set {
-      Record.put('AggregateAllRows__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.AggregateAllRows__c = value;
+      } else {
+        mdtRecord.AggregateAllRows__c = value;
+      }
     }
   }
 
   public Decimal RowLimit {
     get {
-      return (Decimal) Record.get('RowLimit__c');
+      return custObjRecord != null
+        ? custObjRecord.RowLimit__c
+        : mdtRecord.RowLimit__c;
     }
     set {
-      Record.put('RowLimit__c', value);
+      if (custObjRecord != null) {
+        custObjRecord.RowLimit__c = value;
+      } else {
+        mdtRecord.RowLimit__c = value;
+      }
     }
   }
 
   public void addError(String errorMessage) {
     // Store the error message
-    Error = errorMessage;
+    this.Error = errorMessage;
 
     // For Custom Object backed Rollup Summaries utilise SObject.addError
-    if (Record instanceof LookupRollupSummary__c) {
-      LookupRollupSummary__c rollupSummaryRecord = (LookupRollupSummary__c) Record;
-      rollupSummaryRecord.addError(errorMessage);
+    if (custObjRecord != null) {
+      custObjRecord.addError(errorMessage);
     }
-  }
-
-  public Boolean equals(Object obj) {
-    return Record == obj;
-  }
-
-  public Integer hashCode() {
-    return System.hashCode(Record);
   }
 
   /**
@@ -324,25 +438,82 @@ public class RollupSummary {
       this.Errors = new List<String>();
     }
 
-    public final FieldData Active = new FieldData(this);
-    public final FieldData AggregateOperation = new FieldData(this);
-    public final FieldData AggregateResultField = new FieldData(this);
-    public final FieldData CalculationMode = new FieldData(this);
-    public final FieldData CalculationSharingMode = new FieldData(this);
-    public final FieldData ChildObject = new FieldData(this);
-    public final FieldData ConcatenateDelimiter = new FieldData(this);
-    public final FieldData Description = new FieldData(this);
-    public final FieldData FieldToAggregate = new FieldData(this);
-    public final FieldData FieldToOrderBy = new FieldData(this);
-    public final FieldData UniqueName = new FieldData(this);
-    public final FieldData ParentObject = new FieldData(this);
-    public final FieldData RelationshipCriteria = new FieldData(this);
-    public final FieldData RelationshipCriteriaFields = new FieldData(this);
-    public final FieldData RelationshipField = new FieldData(this);
-    public final FieldData TestCode = new FieldData(this);
-    public final FieldData TestCodeSeeAllData = new FieldData(this);
-    public final FieldData AggregateAllRows = new FieldData(this);
-    public final FieldData RowLimit = new FieldData(this);
+    public final FieldData Active = new FieldData(
+      this,
+      LookupRollupSummary__c.Active__c
+    );
+    public final FieldData AggregateOperation = new FieldData(
+      this,
+      LookupRollupSummary__c.AggregateOperation__c
+    );
+    public final FieldData AggregateResultField = new FieldData(
+      this,
+      LookupRollupSummary__c.AggregateResultField__c
+    );
+    public final FieldData CalculationMode = new FieldData(
+      this,
+      LookupRollupSummary__c.CalculationMode__c
+    );
+    public final FieldData CalculationSharingMode = new FieldData(
+      this,
+      LookupRollupSummary__c.CalculationSharingMode__c
+    );
+    public final FieldData ChildObject = new FieldData(
+      this,
+      LookupRollupSummary__c.ChildObject__c
+    );
+    public final FieldData ConcatenateDelimiter = new FieldData(
+      this,
+      LookupRollupSummary__c.ConcatenateDelimiter__c
+    );
+    public final FieldData Description = new FieldData(
+      this,
+      LookupRollupSummary__c.Description__c
+    );
+    public final FieldData FieldToAggregate = new FieldData(
+      this,
+      LookupRollupSummary__c.FieldToAggregate__c
+    );
+    public final FieldData FieldToOrderBy = new FieldData(
+      this,
+      LookupRollupSummary__c.FieldToOrderBy__c
+    );
+    public final FieldData UniqueName = new FieldData(
+      this,
+      LookupRollupSummary__c.UniqueName__c
+    );
+    public final FieldData ParentObject = new FieldData(
+      this,
+      LookupRollupSummary__c.ParentObject__c
+    );
+    public final FieldData RelationshipCriteria = new FieldData(
+      this,
+      LookupRollupSummary__c.RelationshipCriteria__c
+    );
+    public final FieldData RelationshipCriteriaFields = new FieldData(
+      this,
+      LookupRollupSummary__c.RelationshipCriteriaFields__c
+    );
+    public final FieldData RelationshipField = new FieldData(
+      this,
+      LookupRollupSummary__c.RelationshipField__c
+    );
+    public final FieldData TestCode = new FieldData(
+      this,
+      LookupRollupSummary__c.TestCode__c
+    );
+    public final FieldData TestCodeSeeAllData = new FieldData(
+      this,
+      LookupRollupSummary__c.TestCodeSeeAllData__c
+    );
+    public final FieldData AggregateAllRows = new FieldData(
+      this,
+      LookupRollupSummary__c.AggregateAllRows__c
+    );
+    public final FieldData RowLimit = new FieldData(
+      this,
+      LookupRollupSummary__c.RowLimit__c
+    );
   }
 
   /**
@@ -352,134 +523,48 @@ public class RollupSummary {
     public RecordMetadata RecordMetadata { get; private set; }
     public List<String> errors { get; private set; }
 
-    public FieldData(RecordMetadata recordMetadata) {
+    // The matching Custom Object field: its label names the field in error messages, and Custom Object
+    // rollups have the error added to it
+    private final Schema.SObjectField field;
+
+    private FieldData(
+      RecordMetadata recordMetadata,
+      Schema.SObjectField field
+    ) {
       this.RecordMetadata = recordMetadata;
       this.errors = new List<String>();
+      this.field = field;
     }
 
     public void addError(String errorMessage) {
       this.errors.add(errorMessage);
-      // Field in error?
-      String fieldLabelInError;
-      if (this === RecordMetadata.Active) {
-        fieldLabelInError = LookupRollupSummary__c.Active__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.AggregateOperation) {
-        fieldLabelInError = LookupRollupSummary__c.AggregateOperation__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.AggregateResultField) {
-        fieldLabelInError = LookupRollupSummary__c.AggregateResultField__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.CalculationMode) {
-        fieldLabelInError = LookupRollupSummary__c.CalculationMode__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.CalculationSharingMode) {
-        fieldLabelInError = LookupRollupSummary__c.CalculationSharingMode__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.ChildObject) {
-        fieldLabelInError = LookupRollupSummary__c.ChildObject__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.ConcatenateDelimiter) {
-        fieldLabelInError = LookupRollupSummary__c.ConcatenateDelimiter__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.Description) {
-        fieldLabelInError = LookupRollupSummary__c.Description__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.FieldToAggregate) {
-        fieldLabelInError = LookupRollupSummary__c.FieldToAggregate__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.FieldToOrderBy) {
-        fieldLabelInError = LookupRollupSummary__c.FieldToOrderBy__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.UniqueName) {
-        fieldLabelInError = LookupRollupSummary__c.UniqueName__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.ParentObject) {
-        fieldLabelInError = LookupRollupSummary__c.ParentObject__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.RelationshipCriteria) {
-        fieldLabelInError = LookupRollupSummary__c.RelationshipCriteria__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.RelationshipCriteriaFields) {
-        fieldLabelInError = LookupRollupSummary__c.RelationshipCriteriaFields__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.RelationshipField) {
-        fieldLabelInError = LookupRollupSummary__c.RelationshipField__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.TestCode) {
-        fieldLabelInError = LookupRollupSummary__c.TestCode__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.TestCodeSeeAllData) {
-        fieldLabelInError = LookupRollupSummary__c.TestCodeSeeAllData__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.AggregateAllRows) {
-        fieldLabelInError = LookupRollupSummary__c.AggregateAllRows__c.getDescribe()
-          .getLabel();
-      } else if (this === RecordMetadata.RowLimit) {
-        fieldLabelInError = LookupRollupSummary__c.RowLimit__c.getDescribe()
-          .getLabel();
-      }
-
-      // Store error
-      RecordMetadata.Errors.add(fieldLabelInError + ': ' + errorMessage);
+      RecordMetadata.Errors.add(
+        field.getDescribe().getLabel() + ': ' + errorMessage
+      );
 
       // For Custom Object backed Rollup Summaries utilise SObject.addError
-      if (
-        RecordMetadata.RollupSummary.Record instanceof LookupRollupSummary__c
-      ) {
-        LookupRollupSummary__c customObjectRecord = (LookupRollupSummary__c) RecordMetadata.RollupSummary.Record;
-        // Route the error accordingly
-        if (this === RecordMetadata.Active) {
-          customObjectRecord.Active__c.addError(errorMessage);
-          fieldLabelInError = LookupRollupSummary__c.Active__c.getDescribe()
-            .getLabel();
-        } else if (this === RecordMetadata.AggregateOperation) {
-          customObjectRecord.AggregateOperation__c.addError(errorMessage);
-        } else if (this === RecordMetadata.AggregateResultField) {
-          customObjectRecord.AggregateResultField__c.addError(errorMessage);
-        } else if (this === RecordMetadata.CalculationMode) {
-          customObjectRecord.CalculationMode__c.addError(errorMessage);
-        } else if (this === RecordMetadata.CalculationSharingMode) {
-          customObjectRecord.CalculationSharingMode__c.addError(errorMessage);
-        } else if (this === RecordMetadata.ChildObject) {
-          customObjectRecord.ChildObject__c.addError(errorMessage);
-        } else if (this === RecordMetadata.ConcatenateDelimiter) {
-          customObjectRecord.ConcatenateDelimiter__c.addError(errorMessage);
-        } else if (this === RecordMetadata.Description) {
-          customObjectRecord.Description__c.addError(errorMessage);
-        } else if (this === RecordMetadata.FieldToAggregate) {
-          customObjectRecord.FieldToAggregate__c.addError(errorMessage);
-        } else if (this === RecordMetadata.FieldToOrderBy) {
-          customObjectRecord.FieldToOrderBy__c.addError(errorMessage);
-        } else if (this === RecordMetadata.UniqueName) {
-          customObjectRecord.UniqueName__c.addError(errorMessage);
-        } else if (this === RecordMetadata.ParentObject) {
-          customObjectRecord.ParentObject__c.addError(errorMessage);
-        } else if (this === RecordMetadata.RelationshipCriteria) {
-          customObjectRecord.RelationshipCriteria__c.addError(errorMessage);
-        } else if (this === RecordMetadata.RelationshipCriteriaFields) {
-          customObjectRecord.RelationshipCriteriaFields__c.addError(
-            errorMessage
-          );
-        } else if (this === RecordMetadata.RelationshipField) {
-          customObjectRecord.RelationshipField__c.addError(errorMessage);
-        } else if (this === RecordMetadata.TestCode) {
-          customObjectRecord.TestCode__c.addError(errorMessage);
-        } else if (this === RecordMetadata.TestCodeSeeAllData) {
-          customObjectRecord.TestCodeSeeAllData__c.addError(errorMessage);
-        } else if (this === RecordMetadata.AggregateAllRows) {
-          customObjectRecord.AggregateAllRows__c.addError(errorMessage);
-        } else if (this === RecordMetadata.RowLimit) {
-          customObjectRecord.RowLimit__c.addError(errorMessage);
-        }
+      LookupRollupSummary__c customObjectRecord = RecordMetadata.RollupSummary.custObjRecord;
+      if (customObjectRecord != null) {
+        customObjectRecord.addError(field, errorMessage);
       }
     }
   }
 
   public static List<RollupSummary> toList(List<SObject> records) {
+    return toList(records, false);
+  }
+
+  /**
+   * Wraps the given records. Pass recordsAreWritable = true for records that may be changed in place, such as
+   * Custom Metadata records from SOQL, to skip copying them (getAll()/getInstance() records are read-only).
+   **/
+  public static List<RollupSummary> toList(
+    List<SObject> records,
+    Boolean recordsAreWritable
+  ) {
     List<RollupSummary> summaries = new List<RollupSummary>();
     for (SObject record : records) {
-      summaries.add(new RollupSummary(record));
+      summaries.add(new RollupSummary(record, recordsAreWritable == true));
     }
     return summaries;
   }
@@ -493,35 +578,45 @@ public class RollupSummary {
   }
 
   /**
-   * Migrate in memory representation to latest by migrating values from old fields to new ones accordingly
-   *   (this approach makes code elsewhere in the tool simpler as it only deals with the latest fields)
+   * Clones a Custom Metadata record so the setters can write to it: records from getAll()/getInstance() are read-only
    **/
-  public static SObject migrate(SObject rollup) {
-    // No migrations for legacy Custom Object based rollups presently
-    if (rollup instanceof LookupRollupSummary__c) {
-      return rollup;
+  private static SObject writableCopy(SObject record) {
+    return record.clone(true, true, true, true);
+  }
+
+  /**
+   * Upgrades Custom Metadata records from the deprecated fields to their replacements, before they are saved or edited
+   **/
+  public static void upgradeLegacyFields(List<SObject> records) {
+    for (Integer i = 0; i < records.size(); i++) {
+      records[i] = upgradeLegacyFields(records[i]);
     }
-    // Perform various field migrations for Custom Metadata based rollups (done via JSON, since Apex cannot write to MDT fields)
-    String jsonRollup = JSON.serialize(rollup, true);
-    Map<String, Object> jsonParsed = (Map<String, Object>) JSON.deserializeUntyped(
-      jsonRollup
-    );
-    Map<String, Object> jsonNew = new Map<String, Object>();
-    for (String field : jsonParsed.keySet()) {
-      // Migrate TestCode__c to TestCode2__c
-      if (field.endsWith('TestCode__c')) {
-        jsonNew.put(
-          field.replace('TestCode__c', 'TestCode2__c'),
-          jsonParsed.get(field)
-        );
-        // Migrate all other fields as-is
-      } else {
-        jsonNew.put(field, jsonParsed.get(field));
-      }
+  }
+
+  /**
+   * Returns an upgraded copy of the given Custom Metadata record (see upgradeLegacyFields(List<SObject>)), or the
+   * record itself when it has nothing to upgrade or is not a Custom Metadata record
+   **/
+  public static SObject upgradeLegacyFields(SObject record) {
+    if (!(record instanceof LookupRollupSummary2__mdt)) {
+      return record;
     }
-    return (SObject) JSON.deserializeStrict(
-      JSON.serialize(jsonNew),
-      LookupRollupSummary2__mdt.class
-    );
+    LookupRollupSummary2__mdt rollup = (LookupRollupSummary2__mdt) record;
+    if (
+      String.isBlank(rollup.TestCode__c) &&
+      String.isBlank(rollup.RelationshipCriteria__c)
+    ) {
+      return record;
+    }
+    LookupRollupSummary2__mdt upgraded = rollup.clone(true, true, true, true);
+    if (String.isBlank(upgraded.TestCode2__c)) {
+      upgraded.TestCode2__c = upgraded.TestCode__c;
+    }
+    upgraded.TestCode__c = null;
+    if (String.isBlank(upgraded.RelationshipCriteria2__c)) {
+      upgraded.RelationshipCriteria2__c = upgraded.RelationshipCriteria__c;
+    }
+    upgraded.RelationshipCriteria__c = null;
+    return upgraded;
   }
 }

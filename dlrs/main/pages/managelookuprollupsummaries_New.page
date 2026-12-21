@@ -79,7 +79,7 @@
                                         if (!nameElement.value) {
                                             nameElement.value = convertLabelToApiName(labelElement.value);
                                         }
-                                    
+
                                     }
 
                                     function convertLabelToApiName(label) {
@@ -168,9 +168,9 @@
                                 </div>
                             </apex:outputPanel>
                         </apex:pageBlockSectionItem>
-                        <apex:pageBlockSectionItem rendered="{!(isParentObjectSelected && isChildObjectSelected)}" helpText="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteria__c.inlineHelpText}">
-                            <apex:outputLabel value="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteria__c.Label}" />
-                            <apex:inputTextArea cols="40" rows="3" value="{!LookupRollupSummary.RelationshipCriteria__c}" />
+                        <apex:pageBlockSectionItem rendered="{!(isParentObjectSelected && isChildObjectSelected)}" helpText="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteria2__c.inlineHelpText}">
+                            <apex:outputLabel value="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteria2__c.Label}" />
+                            <apex:inputTextArea cols="40" rows="3" value="{!LookupRollupSummary.RelationshipCriteria2__c}" />
                         </apex:pageBlockSectionItem>
                         <apex:pageBlockSectionItem rendered="{!(isParentObjectSelected && isChildObjectSelected)}" helpText="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteriaFields__c.inlineHelpText}">
                             <apex:outputLabel value="{!$ObjectType.LookupRollupSummary2__mdt.fields.RelationshipCriteriaFields__c.Label}" />
