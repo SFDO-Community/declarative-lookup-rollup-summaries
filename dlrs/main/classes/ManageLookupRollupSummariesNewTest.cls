@@ -31,7 +31,8 @@ public class ManageLookupRollupSummariesNewTest {
       'AccountId'
     );
     fields.put(
-      LookupRollupSummary2__mdt.RelationShipCriteria__c.getDescribe().getName(),
+      LookupRollupSummary2__mdt.RelationShipCriteria2__c.getDescribe()
+        .getName(),
       null
     );
     fields.put(
@@ -124,7 +125,8 @@ public class ManageLookupRollupSummariesNewTest {
       'AccountId'
     );
     fields.put(
-      LookupRollupSummary2__mdt.RelationShipCriteria__c.getDescribe().getName(),
+      LookupRollupSummary2__mdt.RelationShipCriteria2__c.getDescribe()
+        .getName(),
       null
     );
     fields.put(
@@ -213,7 +215,8 @@ public class ManageLookupRollupSummariesNewTest {
       'AccountId'
     );
     fields.put(
-      LookupRollupSummary2__mdt.RelationShipCriteria__c.getDescribe().getName(),
+      LookupRollupSummary2__mdt.RelationShipCriteria2__c.getDescribe()
+        .getName(),
       null
     );
     fields.put(
@@ -301,7 +304,8 @@ public class ManageLookupRollupSummariesNewTest {
       'AccountId'
     );
     fields.put(
-      LookupRollupSummary2__mdt.RelationShipCriteria__c.getDescribe().getName(),
+      LookupRollupSummary2__mdt.RelationShipCriteria2__c.getDescribe()
+        .getName(),
       null
     );
     fields.put(
@@ -415,7 +419,8 @@ public class ManageLookupRollupSummariesNewTest {
       'AccountId'
     );
     fields.put(
-      LookupRollupSummary2__mdt.RelationShipCriteria__c.getDescribe().getName(),
+      LookupRollupSummary2__mdt.RelationShipCriteria2__c.getDescribe()
+        .getName(),
       null
     );
     fields.put(

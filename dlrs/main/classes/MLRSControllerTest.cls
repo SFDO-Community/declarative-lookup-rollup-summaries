@@ -203,4 +203,22 @@ public with sharing class MLRSControllerTest {
       String test = 'nothingToExecute';
     }
   }
+
+  @IsTest
+  static void testSortByLabelIgnoresCase() {
+    List<SelectOption> options = new List<SelectOption>{
+      new SelectOption('3', 'charlie'),
+      new SelectOption('1', 'Alpha'),
+      new SelectOption('4', 'bravo'),
+      new SelectOption('2', 'Bravo')
+    };
+
+    ManageLookupRollupSummariesController.sortByLabel(options);
+
+    List<String> values = new List<String>();
+    for (SelectOption option : options) {
+      values.add(option.getValue());
+    }
+    Assert.areEqual(new List<String>{ '1', '2', '4', '3' }, values);
+  }
 }
